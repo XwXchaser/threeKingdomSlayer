@@ -51,6 +51,27 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
     public float atkBuffIconGap = 0.12f;
     [Tooltip("标记相对美术**上边界**的纵向间距")]
     public float atkBuffIconLift = 0.06f;
+
+    // ── 精英标记（状态栏 tag，2026-11-30）──
+    /// <summary>标签根（与血条平级 → 血条隐藏时仍在）。</summary>
+    private GameObject _eliteTagRoot;
+    private TextMeshPro _eliteTagText;
+    private SpriteRenderer _eliteTagIcon;
+    private float _eliteTagIconScale = 1f;
+
+    [Header("精英标记（血条上方 tag）")]
+    [Tooltip("精英敌人头顶标签的图标（留空 = 只显示文字，后续有美术直接拖进来）")]
+    public Sprite eliteTagSprite;
+    [Tooltip("精英标签文字")]
+    public string eliteTagText = "精英";
+    [Tooltip("精英标签文字颜色（默认金色）")]
+    public Color eliteTagColor = new Color(1f, 0.78f, 0.25f);
+    [Tooltip("精英标签字号（世界空间 TMP，与疾病层数文字同一口径）")]
+    public float eliteTagFontSize = 3.5f;
+    [Tooltip("精英标签图标尺寸（相对血条宽度）")]
+    public float eliteTagIconSizeRatio = 0.34f;
+    [Tooltip("精英标签在头顶基准上再抬升多少（世界单位）")]
+    public float eliteTagLift = 0.45f;
     private float hideTimer;
     private bool created;
     private Vector3 fillOriginPos;
@@ -158,6 +179,7 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         _burnBar = CreateStatusBar(quad, "BurnBar", new Color(0.9f, 0.15f, 0.15f));
         CreateDiseaseLayersText();
         CreateAtkBuffMarker();
+        CreateEliteTag();
 
         barRoot.SetActive(false);
     }
@@ -454,6 +476,7 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
 
         bool hasDot = UpdateDotVisuals();
         UpdateAtkBuffMarker();
+        UpdateEliteTag();
         if (hideTimer <= 0f && !hasDot)
         {
             barRoot.SetActive(false);
@@ -468,6 +491,97 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         barRoot.transform.position = GetHeadWorldPosition();
     }
 
+    /// <summary>
+    /// 当前位置是否享有**精英标记**：预制体上勾了「掉宝箱」（<see cref="Enemy.dropsEquipment"/>）
+    /// 且不是 Boss（Boss 有自己的血条与表现）。标记的存在与掉落规则同源，不另维护名单。
+    /// </summary>
+    private bool IsEliteTagTarget(Enemy enemy)
+    {
+        return enemy != null && enemy.dropsEquipment && !enemy.isBoss;
+    }
+
+    /// <summary>
+    /// 建「精英标记」（2026-11-30）：精英敌人头顶的 tag，让玩家在开打前就知道该单位会掉装备。
+    ///   · 根与血条**平级** → 没掉血、血条隐藏时标签仍然可见；
+    ///   · 图标可留空（只显示文字）；后续有图标美术在 Inspector 拖进去即可；
+    ///   · 不改敌人 sprite 材质 / 描边优先级，避免与霸体 / C 技 / QTE 描边抢通道。
+    /// </summary>
+    private void CreateEliteTag()
+    {
+        if (_eliteTagRoot != null) return;
+
+        _eliteTagRoot = new GameObject("EliteTag");
+        _eliteTagRoot.transform.position = GetHeadWorldPosition();
+
+        var textGo = new GameObject("Text", typeof(TextMeshPro));
+        textGo.transform.SetParent(_eliteTagRoot.transform, false);
+        _eliteTagText = textGo.GetComponent<TextMeshPro>();
+        _eliteTagText.text = eliteTagText;
+        _eliteTagText.fontSize = eliteTagFontSize;
+        _eliteTagText.fontStyle = FontStyles.Bold;
+        _eliteTagText.color = eliteTagColor;
+        _eliteTagText.alignment = TextAlignmentOptions.Center;
+        _eliteTagText.enableWordWrapping = false;
+        _eliteTagText.overflowMode = TextOverflowModes.Overflow;
+        _eliteTagText.outlineWidth = 0.2f;
+        _eliteTagText.outlineColor = new Color32(24, 14, 0, 255);
+        _eliteTagText.sortingOrder = StatusSortingOrder + 5;
+
+        var iconGo = new GameObject("Icon");
+        iconGo.transform.SetParent(_eliteTagRoot.transform, false);
+        _eliteTagIcon = iconGo.AddComponent<SpriteRenderer>();
+        _eliteTagIcon.sortingOrder = StatusSortingOrder + 5;
+        iconGo.SetActive(false);
+
+        _eliteTagRoot.SetActive(false);
+    }
+
+    /// <summary>每帧刷新精英标签：显示 / 隐藏、图标与文字、跟随头顶。</summary>
+    private void UpdateEliteTag()
+    {
+        var enemy = GetComponent<Enemy>();
+        if (!IsEliteTagTarget(enemy))
+        {
+            if (_eliteTagRoot != null && _eliteTagRoot.activeSelf) _eliteTagRoot.SetActive(false);
+            return;
+        }
+
+        if (_eliteTagRoot == null) CreateEliteTag();
+
+        bool showIcon = eliteTagSprite != null;
+        if (_eliteTagIcon != null)
+        {
+            if (_eliteTagIcon.gameObject.activeSelf != showIcon) _eliteTagIcon.gameObject.SetActive(showIcon);
+            if (showIcon)
+            {
+                if (_eliteTagIcon.sprite != eliteTagSprite) _eliteTagIcon.sprite = eliteTagSprite;
+                float target = barWidth * eliteTagIconSizeRatio;
+                float spriteSize = eliteTagSprite.bounds.size.x;
+                float scale = spriteSize > 0.0001f ? target / spriteSize : 1f;
+                if (!Mathf.Approximately(_eliteTagIconScale, scale))
+                {
+                    _eliteTagIconScale = scale;
+                    _eliteTagIcon.transform.localScale = Vector3.one * scale;
+                }
+                _eliteTagIcon.transform.localPosition = new Vector3(-target * 0.85f, 0f, -0.02f);
+            }
+        }
+
+        if (_eliteTagText != null)
+        {
+            _eliteTagText.text = eliteTagText;
+            _eliteTagText.color = eliteTagColor;
+            _eliteTagText.fontSize = eliteTagFontSize;
+            _eliteTagText.transform.localPosition = showIcon
+                ? new Vector3(barWidth * eliteTagIconSizeRatio * 0.35f, 0f, -0.02f)
+                : Vector3.zero;
+        }
+
+        var head = GetHeadWorldPosition();
+        _eliteTagRoot.transform.position = new Vector3(head.x, head.y + eliteTagLift, head.z);
+        if (!_eliteTagRoot.activeSelf) _eliteTagRoot.SetActive(true);
+    }
+
     private void OnDisable()
     {
         if (barRoot != null) barRoot.SetActive(false);
@@ -479,5 +593,7 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
             Destroy(barRoot);
         if (_atkBuffMarkerRoot != null)
             Destroy(_atkBuffMarkerRoot);
+        if (_eliteTagRoot != null)
+            Destroy(_eliteTagRoot);
     }
 }
