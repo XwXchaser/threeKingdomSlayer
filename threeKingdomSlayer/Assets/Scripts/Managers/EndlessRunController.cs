@@ -144,6 +144,13 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
     public int NodeCount { get; private set; } = 1;
     public EndlessScoreLedger Ledger { get; } = new EndlessScoreLedger();
 
+    // ── 跑测埋点（2026-11-30）：本局总时长 / 逐节点耗时 / 节点结束状态 ──
+    private float _runStartRealtime;
+    private int _nodesVisited;
+    private float _nodeStartRealtime;
+    private float _nodeStartHp;
+    private int _nodeStartLevel;
+
     // ── 事件（UI 层订阅；本类不碰任何 UI 对象）──
     public event Action OnStateChanged;
     public event Action<bool> OnRunEnded;
@@ -233,6 +240,11 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
 
         ResetRunState();
 
+        _runStartRealtime = Time.unscaledTime;
+        _nodesVisited = 0;
+        BreakableProp.EndlessMode = true;   // 无尽里场景箱子的回血 / 充能奖励（2026-11-30）
+        LevelTelemetry.LogRunBegin(Circle, _currentNodeId);
+
         // 让落地页的「开始关卡」按钮隐藏 + **独占路线流程**（否则两套流程争同一个出口面板）
         FakeRouteRuntime.Instance?.SuspendForEndless();
         // 双保险：即使路线没挂上，无尽也必须是关卡态（InRun 场景破坏物可交互）。
@@ -298,6 +310,8 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
 
         IsRunning = false;
         _pendingEdge = null;
+        BreakableProp.EndlessMode = false;
+        LevelTelemetry.LogRunEnd(Circle, _nodesVisited, Time.unscaledTime - _runStartRealtime, byDeath);
         LevelTelemetry.SetContext(0, "");
 
         // 恢复剧情关经验曲线（幂等）：不把无尽曲线带到落地页 / 剧情关。
@@ -509,6 +523,7 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         NodeCount = CountCircleNodes();
 
         Debug.Log($"[Endless] 第 {Circle} 圈开始（起点 {CurrentNodeName}，节点数 {NodeCount}）");
+        LevelTelemetry.LogCircleBegin(Circle, _currentNodeId);
 
         if (_flow != null) StopCoroutine(_flow);
         _flow = StartCoroutine(RunLoop());
@@ -543,10 +558,22 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
             _nodeCleared = false;
             if (CurrentNodeHasBattle())
             {
+                _nodeStartRealtime = Time.unscaledTime;
+                _nodeStartHp = PlayerState.Instance != null ? PlayerState.Instance.currentHealth : -1f;
+                _nodeStartLevel = PlayerState.Instance != null ? PlayerState.Instance.currentLevel : -1;
+                LevelTelemetry.LogNodeBegin(Circle, _currentNodeId);
+
                 StartNodeBattle();
                 OnStateChanged?.Invoke();
 
                 while (!_nodeCleared && IsRunning) yield return null;
+
+                float nodeDuration = Time.unscaledTime - _nodeStartRealtime;
+                float hpNow = PlayerState.Instance != null ? PlayerState.Instance.currentHealth : _nodeStartHp;
+                int levelNow = PlayerState.Instance != null ? PlayerState.Instance.currentLevel : _nodeStartLevel;
+                LevelTelemetry.LogNodeEnd(Circle, _currentNodeId, nodeDuration,
+                    Mathf.Max(0f, _nodeStartHp - hpNow), levelNow - _nodeStartLevel);
+                _nodesVisited++;
             }
             if (!IsRunning) yield break;
 
@@ -558,10 +585,13 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
             if (edge == null) yield break;
 
             // ── 旅行 → 提交目标节点 ──
+            string fromNode = _currentNodeId;
+            float travelStart = Time.unscaledTime;
             yield return PlayTravel(edge);
             if (!IsRunning) yield break;
 
             _currentNodeId = edge.target != null ? edge.target.nodeId : _currentNodeId;
+            LevelTelemetry.LogTravel(Circle, fromNode, _currentNodeId, Time.unscaledTime - travelStart);
             CurrentNodeName = NodeDisplayName(_currentNodeId);
             CurrentBranchName = _currentNodeId == "N3" ? "左路·村庄" : (_currentNodeId == "N2" ? "右路·官道" : CurrentBranchName);
             AddVisitCount(_currentNodeId);

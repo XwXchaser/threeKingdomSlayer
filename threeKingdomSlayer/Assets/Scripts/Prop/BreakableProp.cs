@@ -49,6 +49,13 @@ public sealed class BreakableProp : MonoBehaviour, ISupplyPropTarget
     [Tooltip("勾选表示把必杀能量直接充满（酒缸用）")]
     [SerializeField] private bool fillUltimateEnergy = false;
 
+    [Header("无尽关奖励（2026-11-30 暂定）")]
+    [Tooltip("无尽模式里砸碎时：按概率给 10% 最大生命回复，否则给 50% 大招充能。")]
+    [SerializeField] private bool endlessHealOrCharge = true;
+    [Range(0f, 1f)]
+    [Tooltip("给回血（而不是大招充能）的概率")]
+    [SerializeField] private float endlessHealChance = 0.5f;
+
     [Header("交互提示")]
     [Tooltip("用描边（材质需为 Custom/EnemyOutline）做可交互提示；关闭则退回轻微明度呼吸")]
     [SerializeField] private bool useOutline = true;
@@ -96,6 +103,12 @@ public sealed class BreakableProp : MonoBehaviour, ISupplyPropTarget
     /// 没有登记时默认 false（局内层可交互），保证单场景 / 教学场景也能用。
     /// </summary>
     public static bool HubState { get; set; }
+
+    /// <summary>
+    /// 当前是不是无尽模式（由 <see cref="EndlessRunController"/> 开局 / 结束时登记）。
+    /// 与 <see cref="HubState"/> 同一套做法：Combat 层不反向引用 Flow。
+    /// </summary>
+    public static bool EndlessMode { get; set; }
 
     private static readonly Dictionary<string, PropSaveEntry> SavedStates = new Dictionary<string, PropSaveEntry>();
 
@@ -427,6 +440,21 @@ public sealed class BreakableProp : MonoBehaviour, ISupplyPropTarget
                 {
                     int missing = Mathf.Max(0, UltimateSystem.Instance.maxUltimateEnergy - UltimateSystem.Instance.CurrentEnergy);
                     if (missing > 0) UltimateSystem.Instance.AddEnergy(missing);
+                }
+
+                // 无尽关箱子（2026-11-30 暂定）：砸碎给 10% 最大生命 或 50% 大招充能。
+                if (endlessHealOrCharge && EndlessMode)
+                {
+                    if (UnityEngine.Random.value < endlessHealChance)
+                    {
+                        if (PlayerState.Instance != null)
+                            PlayerState.Instance.Heal(PlayerState.Instance.MaxHealth * 0.10f);
+                    }
+                    else if (UltimateSystem.Instance != null)
+                    {
+                        UltimateSystem.Instance.AddEnergy(
+                            Mathf.RoundToInt(UltimateSystem.Instance.maxUltimateEnergy * 0.5f));
+                    }
                 }
             }
         };

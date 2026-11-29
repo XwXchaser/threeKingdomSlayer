@@ -850,6 +850,14 @@ public class BattleAutoPlayer : MonoBehaviour
             case UpgradeStatIds.Luck: score += 10; break;
             default: score += Mathf.Clamp(def.visibleLevel, 0, 3); break;
         }
+
+        // 保命优先（2026-11-30）：血量低于一半时，生命上限的优先级高于任何品质差。
+        // 不加这条，机器人会一路拿攻击 → 100 血硬撑到第 1 圈 N2 就碎（实测）。
+        if (def.statId == UpgradeStatIds.MaxHealth && PlayerState.Instance != null
+            && PlayerState.Instance.MaxHealth > 0f
+            && PlayerState.Instance.currentHealth / PlayerState.Instance.MaxHealth < 0.5f)
+            score += 300;
+
         return score;
     }
 

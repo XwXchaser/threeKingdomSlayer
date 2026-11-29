@@ -188,12 +188,116 @@ public static class LevelTelemetry
         });
     }
 
+    // ── 节点 / 本局耗时与状态（2026-11-30 用户要求）──
+
+    /// <summary>当前装备（影之武装 + 饰品）的紧凑描述：upgradeId@等级;…</summary>
+    public static string DescribeEquipment()
+    {
+        var sb = new StringBuilder();
+        var items = AccessoryLoadout.EquippedItems();
+        if (items != null)
+            for (int i = 0; i < items.Count; i++)
+            {
+                var d = items[i].definition;
+                sb.Append(d != null ? d.upgradeId : "?").Append('@').Append(items[i].level).Append(';');
+            }
+        var inv = ActiveSkillInventory.Instance;
+        if (inv != null && inv.Entries != null)
+            for (int i = 0; i < inv.Entries.Count; i++)
+            {
+                var d = inv.Entries[i].definition;
+                sb.Append(d != null ? d.upgradeId : "?").Append('@').Append(inv.Entries[i].level).Append(';');
+            }
+        return sb.ToString();
+    }
+
+    private static Dictionary<string, object> StateFields()
+    {
+        var ps = PlayerState.Instance;
+        return new Dictionary<string, object>
+        {
+            { "hp", ps != null ? ps.currentHealth : -1f },
+            { "maxHp", ps != null ? ps.MaxHealth : -1f },
+            { "level", ps != null ? ps.currentLevel : -1 },
+            { "upgrades", CurrentUpgradeCount() },
+            { "equip", DescribeEquipment() },
+            { "coins", ps != null ? ps.coinCount : 0 },
+            { "time", NowStamp() },
+        };
+    }
+
+    /// <summary>本局开始（无尽模式开局）。</summary>
+    public static void LogRunBegin(int circle, string node)
+    {
+        var d = StateFields();
+        d["circle"] = circle;
+        d["node"] = node ?? "";
+        Log("run_begin", d);
+    }
+
+    /// <summary>本局结束：总时长 / 走过的节点数 / 是否阵亡 + 结束状态。</summary>
+    public static void LogRunEnd(int circle, int nodes, float duration, bool byDeath)
+    {
+        var d = StateFields();
+        d["circle"] = circle;
+        d["nodes"] = nodes;
+        d["duration"] = Round(duration);
+        d["byDeath"] = byDeath;
+        Log("run_end", d);
+        Flush();   // 本局最后一条，立即落盘（不等 20 条阈值 / 下一场战斗）
+    }
+
+    /// <summary>进入一圈。</summary>
+    public static void LogCircleBegin(int circle, string node)
+    {
+        var d = StateFields();
+        d["circle"] = circle;
+        d["node"] = node ?? "";
+        Log("circle_begin", d);
+    }
+
+    /// <summary>节点战斗开始（含进入时的血量 / 等级 / 装备）。</summary>
+    public static void LogNodeBegin(int circle, string node)
+    {
+        var d = StateFields();
+        d["circle"] = circle;
+        d["node"] = node ?? "";
+        Log("node_begin", d);
+    }
+
+    /// <summary>当前这场战斗累计承受的伤害（ReportHpChanged 累加；BeginBattle 清零）。</summary>
+    public static float BattleDamageTaken => _battleDamageTaken;
+
+    /// <summary>节点战斗结束：时长 / 本节点掉血 / 升级数 + 结束状态。</summary>
+    public static void LogNodeEnd(int circle, string node, float duration, float hpLost, int levelGain)
+    {
+        var d = StateFields();
+        d["circle"] = circle;
+        d["node"] = node ?? "";
+        d["duration"] = Round(duration);
+        d["hpLost"] = Round(hpLost);          // 净值（可能因回血 / 生命上限变负 → 夹到 0）
+        d["damageTaken"] = Round(_battleDamageTaken);  // 实际承伤（不受回血影响）
+        d["levelGain"] = levelGain;
+        Log("node_end", d);
+    }
+
+    /// <summary>节点间旅行（出口面板 + 走路），from → to。</summary>
+    public static void LogTravel(int circle, string from, string to, float duration)
+    {
+        var d = StateFields();
+        d["circle"] = circle;
+        d["from"] = from ?? "";
+        d["to"] = to ?? "";
+        d["duration"] = Round(duration);
+        Log("travel", d);
+    }
+
     private static void Log(string type, Dictionary<string, object> data)
     {
         if (!_enabled) return;
         data["type"] = type;
-        data["circle"] = ContextCircle;
-        data["node"] = ContextNode;
+        if (!data.ContainsKey("circle")) data["circle"] = ContextCircle;
+        if (!data.ContainsKey("node")) data["node"] = ContextNode;
         var sb = new StringBuilder();
         sb.Append('{');
         bool first = true;
