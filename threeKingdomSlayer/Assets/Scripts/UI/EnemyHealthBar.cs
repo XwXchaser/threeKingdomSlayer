@@ -58,6 +58,8 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
     private TextMeshPro _eliteTagText;
     private SpriteRenderer _eliteTagIcon;
     private float _eliteTagIconScale = 1f;
+    /// <summary>缓存的 Enemy 引用：Update 是热路径，不每帧 GetComponent（2026-11-30）。</summary>
+    private Enemy _eliteTagEnemy;
 
     [Header("精英标记（血条上方 tag）")]
     [Tooltip("精英敌人头顶标签的图标（留空 = 只显示文字，后续有美术直接拖进来）")]
@@ -539,7 +541,8 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
     /// <summary>每帧刷新精英标签：显示 / 隐藏、图标与文字、跟随头顶。</summary>
     private void UpdateEliteTag()
     {
-        var enemy = GetComponent<Enemy>();
+        if (_eliteTagEnemy == null) _eliteTagEnemy = GetComponent<Enemy>();
+        var enemy = _eliteTagEnemy;
         if (!IsEliteTagTarget(enemy))
         {
             if (_eliteTagRoot != null && _eliteTagRoot.activeSelf) _eliteTagRoot.SetActive(false);

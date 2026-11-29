@@ -137,6 +137,12 @@ MonoBehaviour:
   atkBuffIconSizeRatio: 0.4
   atkBuffIconGap: 0.12
   atkBuffIconLift: 0.06
+  eliteTagSprite: {fileID: 0}
+  eliteTagText: "\u7CBE\u82F1"
+  eliteTagColor: {r: 1, g: 0.78, b: 0.25, a: 1}
+  eliteTagFontSize: 3.5
+  eliteTagIconSizeRatio: 0.34
+  eliteTagLift: 0.45
 --- !u!95 &5736895015299322828
 Animator:
   serializedVersion: 6
