@@ -729,10 +729,14 @@ public class BattleAutoPlayer : MonoBehaviour
         var um = _ucm;
         if (um != null && um.IsChoosing && _pendingChoices.Count > 0)
         {
-            // 机器人规律（2026-11-29）：尽量选**最高品质**；升级选项不能跳过，就按品质选。
+            // 机器人规律（2026-11-30 修订）：**品质优先；同品质按属性优先级**。
+            //   旧口径是同品质取第一张 = 实际随机 → 机器人会拿到攻速/幸运这类低收益属性，
+            //   比真人弱一截，测出来的生存能力不能代表玩家。
+            //   属性优先级：攻击力 > 生命上限 > 防御 > 攻速 > 破防阈值 > 幸运；
+            //   装备 / 影之武装不在属性池 → 按品质 + 可见等级。
             var pick = _pendingChoices[0];
             for (int i = 1; i < _pendingChoices.Count; i++)
-                if (_pendingChoices[i] != null && (pick == null || _pendingChoices[i].quality > pick.quality))
+                if (ChoiceScore(_pendingChoices[i]) > ChoiceScore(pick))
                     pick = _pendingChoices[i];
             _pendingChoices.Clear();
             _nextUiClickTime = Time.unscaledTime + 0.2f;
@@ -800,6 +804,28 @@ public class BattleAutoPlayer : MonoBehaviour
     {
         _pendingChoices.Clear();
         if (choices != null) foreach (var c in choices) if (c != null) _pendingChoices.Add(c);
+    }
+
+    /// <summary>
+    /// 选卡评分（机器人用）：品质优先（普通/精良/传说 = 0/1/2 × 100），
+    /// 同品质再按属性收益排序（攻击力 > 生命 > 防御 > 攻速 > 破防 > 幸运）；
+    /// 装备 / 影之武装不在属性池，按可见等级（0~3）。
+    /// </summary>
+    private static int ChoiceScore(UpgradeDefinition def)
+    {
+        if (def == null) return int.MinValue;
+        int score = (int)def.quality * 100;
+        switch (def.statId)
+        {
+            case UpgradeStatIds.AttackPower: score += 60; break;
+            case UpgradeStatIds.MaxHealth: score += 50; break;
+            case UpgradeStatIds.DamageReduction: score += 40; break;
+            case UpgradeStatIds.AttackSpeed: score += 30; break;
+            case UpgradeStatIds.GuardBreakThreshold: score += 20; break;
+            case UpgradeStatIds.Luck: score += 10; break;
+            default: score += Mathf.Clamp(def.visibleLevel, 0, 3); break;
+        }
+        return score;
     }
 
     /// <summary>

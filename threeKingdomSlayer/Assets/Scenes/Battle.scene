@@ -5819,7 +5819,9 @@ MonoBehaviour:
   loopStartNodeId: N1
   sourceRoute: {fileID: 0}
   contentTable: {fileID: 11400000, guid: 9d6a241e58b752843ac0282d9b128446, type: 2}
-  debugForceEliteDropsFirstCircle: 1
+  endlessExpCurve: {fileID: 11400000, guid: 845fac24b5d12424db7bbe8b9f9484ac, type: 2}
+  expGrowthPerCircle: 1.5
+  debugForceEliteDropsFirstCircle: 0
 --- !u!4 &326258439
 Transform:
   m_ObjectHideFlags: 0

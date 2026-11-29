@@ -20,7 +20,7 @@ MonoBehaviour:
   - upgrade: {fileID: 11400000, guid: d3b0f5b46979343468246353384ac5c1, type: 2}
     weight: 100
   - upgrade: {fileID: 11400000, guid: 2b9a84ee93ab1eb40ba4ecabf6a72606, type: 2}
-    weight: 100
+    weight: 30
   - upgrade: {fileID: 11400000, guid: ee765578e1232b5489de4320c8a958ee, type: 2}
     weight: 100
   - upgrade: {fileID: 11400000, guid: a605b1102428df44895d7fbadeb45fba, type: 2}

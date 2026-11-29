@@ -29,35 +29,35 @@ MonoBehaviour:
   statId: damage_reduction
   attributeCategory: 2
   numericLevels:
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.044999998
-    intValue: 1
+  - floatValue: 0.045
+    intValue: 0
     secondaryIntValue: 0
   floatValue: 0
   intValue: 0

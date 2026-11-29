@@ -115,6 +115,17 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
              "留空 / 节点没配 = 回退到剧情关节点自己的第一张 battleConfig。")]
     public EndlessContentTable contentTable;
 
+    [Header("经验（无尽专用）")]
+    [Tooltip("无尽开局注入的经验曲线；**留空 = 沿用剧情关曲线**。\n" +
+             "结束本局 / 退出时恢复原曲线，不污染剧情关。")]
+    public ExpCurveConfig endlessExpCurve;
+    [Tooltip("每圈经验倍率（乘性）：第 2 圈起按此指数增长，和曲线一起决定每圈升级次数。\n" +
+             "1 = 不涨（升级次数会随等级需求上升而递减）。")]
+    public float expGrowthPerCircle = 1.5f;
+
+    /// <summary>注入无尽曲线前的剧情关曲线（结束时恢复）。</summary>
+    private ExpCurveConfig _previousExpCurve;
+
     [Header("测试（临时）")]
     [Tooltip("勾上后：**第一圈的 N1 / E0** 节点所有敌人都按精英处理（100% 掉装备宝箱），用于验收换装。\n" +
              "只影响这两个节点；节点结束 / 本局结束自动清除。测试完取消勾选。")]
@@ -212,6 +223,14 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         // 记住当前阵型配置（运行时生成的 StageConfig 要沿用）
         _formationSource = StageController.Instance != null ? StageController.Instance.stageConfig : null;
 
+        // 无尽专用经验曲线（2026-11-30）：注入后本局升级节奏不和剧情关共用；结束时恢复。
+        if (PlayerState.Instance != null && endlessExpCurve != null)
+        {
+            _previousExpCurve = PlayerState.Instance.expCurveConfig;
+            PlayerState.Instance.expCurveConfig = endlessExpCurve;
+            Debug.Log($"[Endless] 注入经验曲线 {endlessExpCurve.name}（{endlessExpCurve.expRequiredPerLevel?.Count} 级）");
+        }
+
         ResetRunState();
 
         // 让落地页的「开始关卡」按钮隐藏 + **独占路线流程**（否则两套流程争同一个出口面板）
@@ -279,6 +298,13 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
 
         IsRunning = false;
         _pendingEdge = null;
+
+        // 恢复剧情关经验曲线（幂等）：不把无尽曲线带到落地页 / 剧情关。
+        if (PlayerState.Instance != null && _previousExpCurve != null)
+        {
+            PlayerState.Instance.expCurveConfig = _previousExpCurve;
+            _previousExpCurve = null;
+        }
         EquipmentDropTestMode.ForceAllDrops = false;
         EquipmentChestManager.Instance?.ClearAll();
 
@@ -891,12 +917,14 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         float bossScale = Mathf.Max(0.05f, startHpScale) * Mathf.Pow(Mathf.Max(1f, bossHpGrowthPerCircle), step);
         float speedScale = Mathf.Min(maxAttackSpeedMultiplier, Mathf.Max(0.05f, startAttackSpeedScale) * Mathf.Pow(Mathf.Max(1f, attackSpeedGrowthPerCircle), step));
         float damageScale = Mathf.Min(maxDamageMultiplier, Mathf.Max(0.05f, startDamageScale) * Mathf.Pow(Mathf.Max(1f, damageGrowthPerCircle), step));
+        float expScale = Mathf.Pow(Mathf.Max(1f, expGrowthPerCircle), step);
 
         for (int i = 0; i < waves.Count; i++)
         {
             var w = waves[i];
             if (w == null) continue;
             w.healthMultiplier *= hpScale;
+            w.expMultiplier *= expScale;
             if (w.bossHealthMultiplier > 0f)
                 w.bossHealthMultiplier = Mathf.Min(maxBossHpMultiplier, w.bossHealthMultiplier * bossScale);
             w.attackSpeedMultiplier = Mathf.Min(maxAttackSpeedMultiplier, w.attackSpeedMultiplier * speedScale);

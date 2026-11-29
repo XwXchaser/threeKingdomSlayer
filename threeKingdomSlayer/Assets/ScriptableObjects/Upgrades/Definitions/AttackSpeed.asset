@@ -29,19 +29,19 @@ MonoBehaviour:
   statId: attack_speed
   attributeCategory: 1
   numericLevels:
-  - floatValue: 0.1
+  - floatValue: 0.02
     intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.12
+  - floatValue: 0.02
     intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.14
+  - floatValue: 0.02
     intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.16
+  - floatValue: 0.02
     intValue: 0
     secondaryIntValue: 0
-  - floatValue: 0.18
+  - floatValue: 0.02
     intValue: 0
     secondaryIntValue: 0
   floatValue: 0.15
