@@ -377,6 +377,11 @@ public class PlayerState : MonoBehaviour
         currentExp = 0f;
         acquiredUpgrades.Clear();
         UpgradeEffectManager.Instance?.ResetAll();
+        // ResetAll 会清空饰品运行态（力士等），上限可能变小 → 把当前血量夹回新上限
+        currentHealth = Mathf.Min(currentHealth, MaxHealth);
+
+        // 测试配装（出击自带饰品 / 影之武装）：必须在 ResetAll 之后应用，否则会被清掉
+        TestLoadoutService.ApplyIfConfigured();
 
         _isCharging = false;
 
@@ -412,7 +417,9 @@ public class PlayerState : MonoBehaviour
         {
             float baseMax = heroConfig != null ? heroConfig.maxHealth : 100f;
             float inRunBonus = UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetMaxHealthBonus() : 0f;
-            return baseMax + TalentCapabilities.ExtraMaxHealth + inRunBonus;
+            float flat = baseMax + TalentCapabilities.ExtraMaxHealth + inRunBonus;
+            // 力士护符（2026-11-26）：**先加后乘**，与属性池的定值分开
+            return flat * (1f + AccessoryEffectRuntime.MaxHealthPercent);
         }
     }
 
@@ -579,6 +586,19 @@ public class PlayerState : MonoBehaviour
     /// </summary>
     private void HandleDeath()
     {
+        // 防身护符：**先用饰品的复活次数**（用户 2026-11-26 口径），用尽后移除饰品
+        if (AccessoryEffectRuntime.TryConsumeRevive(out var reviveCharm, out float reviveHealPercent))
+        {
+            float heal = reviveHealPercent > 0f ? Mathf.Clamp01(reviveHealPercent) : 0.5f;
+            currentHealth = Mathf.Clamp(MaxHealth * heal, 1f, MaxHealth);
+            OnHealthChanged?.Invoke(currentHealth, MaxHealth);
+            int remaining = AccessoryEffectRuntime.GetRemainingRevives(reviveCharm.upgradeId);
+            Debug.Log($"[PlayerState] 饰品复活：{reviveCharm.displayName}，恢复至 {currentHealth:F0}/{MaxHealth:F0}，剩余 {remaining} 次");
+            if (remaining <= 0 && AccessoryLoadout.TryRemove(reviveCharm))
+                Debug.Log($"[PlayerState] {reviveCharm.displayName} 次数用尽，已移除");
+            return;
+        }
+
         if (currentRevives > 0)
         {
             // 复活
@@ -728,7 +748,7 @@ public class PlayerState : MonoBehaviour
     public const float ShadowSourcePerKill = 3f;
 
     /// <summary>玩家命中敌人 → 暗源 +1（只靠进攻获取）。</summary>
-    private void OnPlayerHitEnemy(float damage)
+    private void OnPlayerHitEnemy(float damage, Enemy enemy, HitFeedbackSource source)
     {
         if (damage <= 0f) return;
         AddShadowSource(ShadowSourcePerHit);

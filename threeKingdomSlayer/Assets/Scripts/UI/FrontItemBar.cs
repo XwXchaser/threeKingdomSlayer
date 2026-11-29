@@ -14,6 +14,10 @@ public class FrontItemBar : MonoBehaviour
     [Tooltip("相邻道具槽位的 Canvas 设计单位间距")]
     [SerializeField, Min(0f)] private float _slotSpacing = 10f;
 
+    [Tooltip("槽位位置交给战斗 HUD 响应式布局（CombatHudResponsiveLayout）接管：\n" +
+             "开启后本组件不再写槽位位置，避免两个系统互相覆盖；关闭时按“左对齐一行”自动排布。")]
+    [SerializeField] private bool _externalSlotLayout;
+
     private readonly Dictionary<int, BuffIcon> _itemIcons = new Dictionary<int, BuffIcon>();
     private readonly Dictionary<int, BuffIcon> _itemSlotAssignments = new Dictionary<int, BuffIcon>();
     private readonly Dictionary<BuffIcon, int> _iconEntryIds = new Dictionary<BuffIcon, int>();
@@ -211,6 +215,13 @@ public class FrontItemBar : MonoBehaviour
     {
         int count = _itemSlots.Count;
         if (count == 0) return;
+
+        // 位置唯一真源：响应式布局接管时本组件完全不写槽位位置（交接 §4.3 / §4.4）。
+        if (_externalSlotLayout)
+        {
+            _appliedSlotSpacing = _slotSpacing;
+            return;
+        }
 
         // 用 sizeDelta 而不是 rect.width：rect 要等布局跑完才有值，Edit Mode / 首帧可能是 0
         float slotWidth = _itemSlots[0] != null ? _itemSlots[0].GetComponent<RectTransform>().sizeDelta.x : 0f;

@@ -96,3 +96,46 @@ aiEditMode: inherit
 ### 影响面
 
 仓库里 84 个写死模型名的 Python 脚本已统一为 `gpt-image-2.5-sunburst`（多数在 `Library/Locus/tmp/`，一份在 `_art_process/Authoring/talent_ui/scripts/`，后者内容与 HEAD 一致、git 状态干净），全部通过 `py_compile`。历史记录类文件（`request-spec.json` / `production_record.json` / 交接 md）**保持原样不改**，它们记录的是当时真实发出的请求。
+
+## 2026-11-29 复检：`quality=max` + `input_fidelity=high` 同发 → 稳定 502
+
+**结论**：本路由（`/v1/images/edits`，`gpt-image-2.6-sunburst`，本令牌）现在只要**同时**发送
+`quality=max` 与 `input_fidelity=high`，真实出图就必失败；去掉 `input_fidelity` 后立刻恢复。
+单参考图 + `quality=max` + **不发** `input_fidelity` + `background=transparent` 是当前可用组合。
+
+### 实测证据（1016 自爆兵 idle 身份图，同一 prompt / 同一参考图 / 同一 1024×1024）
+
+| 次数 | 参数 | 结果 |
+|---|---|---|
+| 1 | max + high + transparent | 503，162.1s |
+| 2–8 | max + high + transparent（原样重复） | 502 × 7，11s / 152s / 200s 都有 |
+| 9 | max + **无 fidelity** + transparent | **200，48.0s**，原生 RGBA |
+| 10–11 | 同上 | 200，48.1s / 43.7s |
+
+失败时间从 11s 到 200s 不等 → 不是超时，是上游直接报错。同一时刻 `GET /v1/models` 200/0.7s、
+两个路由的非法参数探针 400/0.8s，说明网关、鉴权、模型权限都正常。
+
+### 与 11-26 探针矩阵一致
+
+`plan/combat-hud-equipment-selection-ui-handoff.md` §318-334 在同一路由测过：单图 + max + high = 502（P2）；
+单图 + max（无 fidelity）= 200（P4）；单图 + high（无 max）= 200（P5）；三图 + max（无 fidelity）= 200（P8）。
+**11-15/11-16 该组合还能成功**（chain_sickle 75.3s、1014 idle_toss 163.9s）→ 是上游行为变化，不是文档写错，
+也不能把今天的「能用/不能用」当长期事实。
+
+### 可复用规则
+
+1. 单图 edits 默认**不发送** `input_fidelity`；要 fidelity 就先把 `quality` 降到默认，二者不要同发。
+2. 502 先数耗时：10s 级和 200s 级都是上游错，不要再靠「重试」烧额度；换参数组合才是有效动作。
+3. 判据仍以执行时的响应为准：出图后必须实测 PNG color type 与 Alpha（本次三张均 ct=6、四角 Alpha=0）。
+4. `background=transparent` 与本次失败无关：11-16 axe_ground_crack 带 transparent 成功；本次去掉 fidelity 后
+   带 transparent 也成功。
+
+### 影响面（已清扫）
+
+- `Tools/visual_brief/` 下 22 个既有提交脚本已统一：`INPUT_FIDELITY = None`（默认不发）+ `build_multipart` 跳过 `None` 字段 +
+  文档串同步改为「不发 input_fidelity」。需要保真时把常量改回 `"high"` **并先降低 `quality`**。
+  验证：25 个 `submit_*.py` 全部 `py_compile` 通过；实调 `build_multipart` 确认 `name="input_fidelity"` 已不出现在 multipart 里。
+- 新脚本 `Tools/visual_brief/submit_1016_identity.py` 用 `--input-fidelity {none,low,high}`（默认 `none`），
+  502/503 且带着 fidelity 时会打印针对性提示。
+- `_art_process/` 下的一次性历史脚本**未改**，它们记录当时真实发出的请求；沿用它们前先看本文。
+历史留档不改。

@@ -10,7 +10,7 @@
 接口（沿用项目既有链路，与 submit_1012_fix.py 同规格）
     POST https://api.muskapis.com/v1/images/edits
     multipart/form-data，图片字段名必须是 `image[]`，多图顺序有意义
-    model=gpt-image-2.6-sunburst / size=1024x1024 / quality=max / input_fidelity=high
+    model=gpt-image-2.6-sunburst / size=1024x1024 / quality=max / 不发 input_fidelity
     output_format=png / n=1 / 不传 background（要绿幕，不要透明）
     response_format=b64_json（图片 CDN 从本机不可达）
     超时 900s / 自动重试 0（一次提交，不自动重试、不批量）
@@ -47,7 +47,7 @@ ENDPOINT = "https://api.muskapis.com/v1/images/edits"
 MODEL = "gpt-image-2.6-sunburst"
 SIZE = "1024x1024"
 QUALITY = "max"
-INPUT_FIDELITY = "high"
+INPUT_FIDELITY = None  # 不发该字段；max+high 同发稳定 502（见 memory/gpt-image-workflow-check-20261022.md）
 TIMEOUT = 900
 
 
@@ -97,6 +97,8 @@ def build_multipart(fields, files):
     boundary = "----locus%s" % uuid.uuid4().hex
     out = bytearray()
     for k, v in fields.items():
+        if v is None:
+            continue
         out += ("--%s\r\n" % boundary).encode()
         out += ('Content-Disposition: form-data; name="%s"\r\n\r\n' % k).encode()
         out += (v + "\r\n").encode()

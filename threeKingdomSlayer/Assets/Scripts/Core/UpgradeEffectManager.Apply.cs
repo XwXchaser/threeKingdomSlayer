@@ -86,6 +86,14 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier
             return;
         }
 
+        // 常驻饰品（2026-11-26）：按变体可见等级装备，不做 +1 / 不继承旧等级。
+        // 走 ApplyUpgradeAtLevel 而不是往下落到触发模块 —— Accessory 不周期触发。
+        if (def.category == UpgradeCategory.Accessory)
+        {
+            ApplyUpgradeAtLevel(def, Mathf.Max(1, def.visibleLevel));
+            return;
+        }
+
         // 被动攻击型：根据 category 路由到对应的触发模块
         if (def.category == UpgradeCategory.AttackPassive || def.category == UpgradeCategory.TimedPassive)
         {
@@ -109,17 +117,25 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier
             return;
         }
 
-        int currentNumericLevel = _appliedUpgrades.TryGetValue(def.upgradeId, out int ln) ? ln : 0;
+        // **属性按 kindId 累计**（2026-11-26）：一种属性只有一条记录，普通/精良/传说变体共用。
+        bool isAttribute = UpgradeRewardClassifier.IsAttribute(def);
+        string levelKey = isAttribute ? def.KindId : def.upgradeId;
+
+        int currentNumericLevel = _appliedUpgrades.TryGetValue(levelKey, out int ln) ? ln : 0;
         int newNumericLevel = currentNumericLevel + 1;
 
-        int numericCap = GetEffectiveMaxLevel(def);
-        if (newNumericLevel > numericCap)
+        if (!isAttribute)
         {
-            Debug.LogWarning($"[UpgradeEffectManager] {def.upgradeId} 已达最大等级 {numericCap}，跳过");
-            return;
+            int numericCap = GetEffectiveMaxLevel(def);
+            if (newNumericLevel > numericCap)
+            {
+                Debug.LogWarning($"[UpgradeEffectManager] {def.upgradeId} 已达最大等级 {numericCap}，跳过");
+                return;
+            }
         }
 
-        _appliedUpgrades[def.upgradeId] = newNumericLevel;
+        _appliedUpgrades[levelKey] = newNumericLevel;
+        if (isAttribute) _attributeKindByUpgradeId[def.upgradeId] = def.KindId;
         ApplyNumericEffect(def, newNumericLevel);
 
         // 同步到 PlayerState（保持两份记录一致）
@@ -144,9 +160,9 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier
     public bool ApplyUpgradeAtLevel(UpgradeDefinition def, int level)
     {
         if (def == null || level < 1) return false;
-        if (def.category != UpgradeCategory.AttackPassive && def.category != UpgradeCategory.TimedPassive)
+        if (!UpgradeCategoryRules.OccupiesPassiveSlot(def.category))
         {
-            Debug.LogError($"[UpgradeEffectManager] {def.upgradeId} 不是占槽饰品（category={def.category}），不能按等级装备");
+            Debug.LogError($"[UpgradeEffectManager] {def.upgradeId} 不是占被动槽的饰品（category={def.category}），不能按等级装备");
             return false;
         }
 
@@ -166,16 +182,48 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier
         _appliedUpgrades[def.upgradeId] = level;
         if (!alreadyApplied || previous <= 0) _passiveSlotUsers++;
 
+        float maxHealthBefore = PlayerState.Instance != null ? PlayerState.Instance.MaxHealth : 0f;
         SyncToPlayerState(def, level);
         RegisterPassiveAtLevel(def, level);
+        ApplyAccessoryMaxHealthDelta(def, maxHealthBefore);
         OnUpgradeApplied?.Invoke(def, level);
         Debug.Log($"[UpgradeEffectManager] 装备饰品 {def.displayName}（{def.quality} Lv.{level}，kind={def.KindId}）");
         return true;
     }
 
+    /// <summary>
+    /// 饰品改变生命上限（力士）后，把**当前血量**按增量同步：
+    /// 上限涨 → 补同样多的血；上限跌 → 扣同样多，并夹在 [1, 新上限]。
+    /// </summary>
+    private static void ApplyAccessoryMaxHealthDelta(UpgradeDefinition def, float maxHealthBefore)
+    {
+        if (def == null || def.category != UpgradeCategory.Accessory) return;
+        var ps = PlayerState.Instance;
+        if (ps == null) return;
+        float after = ps.MaxHealth;
+        float delta = after - maxHealthBefore;
+        if (Mathf.Approximately(delta, 0f)) return;
+        if (delta > 0f)
+        {
+            ps.OnMaxHealthBonusAdded(delta);
+        }
+        else
+        {
+            ps.currentHealth = Mathf.Clamp(ps.currentHealth + delta, 1f, after);
+            ps.OnHealthChanged?.Invoke(ps.currentHealth, after);
+        }
+    }
+
     /// <summary>按 category / effectType 把被动注册到指定等级（ApplyUpgrade 与 ApplyUpgradeAtLevel 共用）。</summary>
     private void RegisterPassiveAtLevel(UpgradeDefinition def, int level)
     {
+        // 常驻饰品：登记到拉取式运行态，不进触发模块（2026-11-26）。
+        if (def.category == UpgradeCategory.Accessory)
+        {
+            AccessoryEffectRuntime.Equip(def, level);
+            return;
+        }
+
         if (def.category == UpgradeCategory.TimedPassive)
         {
             if (TimedPassiveModule.Instance != null)
@@ -202,13 +250,18 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier
         var ps = PlayerState.Instance;
         if (ps == null) return;
 
+        bool isAttribute = UpgradeRewardClassifier.IsAttribute(def);
         for (int i = 0; i < ps.acquiredUpgrades.Count; i++)
         {
-            if (ps.acquiredUpgrades[i].definition == def)
-            {
-                ps.acquiredUpgrades[i].currentLevel = level;
-                return;
-            }
+            var acquired = ps.acquiredUpgrades[i];
+            if (acquired == null || acquired.definition == null) continue;
+            bool same = isAttribute
+                ? acquired.definition.KindId == def.KindId   // 属性：同种类共用一条记录，记录最新变体
+                : acquired.definition == def;
+            if (!same) continue;
+            acquired.currentLevel = level;
+            if (isAttribute) acquired.definition = def;
+            return;
         }
         ps.acquiredUpgrades.Add(new UpgradeAcquired { definition = def, currentLevel = level });
     }
@@ -217,7 +270,10 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier
 
     private void ApplyNumericEffect(UpgradeDefinition def, int level)
         {
-            var cfg = def.GetNumericConfig(level);
+            // 属性没有单卡次数上限：超过等级行数时重复最后一行，不退回旧字段（2026-11-26）。
+            var cfg = UpgradeRewardClassifier.IsAttribute(def)
+                ? def.GetNumericConfigClamped(level)
+                : def.GetNumericConfig(level);
     
             // 扩展点：数值型效果走注册表；未注册的 effectType 不做任何处理
             //（与改造前 switch 无匹配分支的语义一致）。
@@ -244,6 +300,8 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier
         void IUpgradeStatSink.AddMoveSpeedMultiplier(float value) => _moveSpeedMultiplier += value;
     
         void IUpgradeStatSink.AddExpMultiplier(float value) => _expMultiplier += value;
+
+    void IUpgradeStatSink.AddLuck(float value) => _luck += value;
     
         void IUpgradeStatSink.AddItemDropRateBonus(float value) => _itemDropRateBonus += value;
     
@@ -276,7 +334,8 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier
         PlayerState.Instance?.OnMaxHealthBonusAdded(value);
     }
 
-    void IUpgradeStatSink.AddAttackPowerBonus(float value) => _statLayers.AddFlat(StatAtk, value);
+    // 攻击力是武器总倍率（基准 100），不再是 atk 的固定值层 —— 2026-11-26 模型 B。
+    void IUpgradeStatSink.AddAttackPowerBonus(float value) => _attackPowerFlat += value;
 
     void IUpgradeStatSink.AddDamageReduction(float value) => _damageReductionBonus += value;
 

@@ -60,9 +60,15 @@ public class UpgradeCard : MonoBehaviour
         Color qualityColor = UpgradeQualityStyle.Color(def.quality);
         if (nameText != null)
         {
-            nameText.text = def.displayName;
-            nameText.alignment = TextAlignmentOptions.Center;
-            nameText.color = qualityColor;   // 品质靠颜色 + 等级文本一起读，不改数值
+            // 属性卡不显示名称（2026-11-26 用户定：属性提升不需要名字，直接看效果）
+            bool isAttribute = UpgradeRewardClassifier.IsAttribute(def);
+            nameText.gameObject.SetActive(!isAttribute);
+            nameText.text = isAttribute ? string.Empty : def.displayName;
+            if (!isAttribute)
+            {
+                nameText.alignment = TextAlignmentOptions.Center;
+                nameText.color = qualityColor;   // 品质靠颜色 + 等级文本一起读，不改数值
+            }
         }
         if (descriptionText != null)
         {
@@ -207,7 +213,7 @@ public class UpgradeCard : MonoBehaviour
         if (def == null) return 0;
         if (def.category == UpgradeCategory.ActiveSkill)
             return ActiveSkillInventory.Instance != null ? ActiveSkillInventory.Instance.GetLevel(def.upgradeId) : 0;
-        return UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetUpgradeLevel(def.upgradeId) : 0;
+        return UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetUpgradeLevel(def) : 0;
     }
 
     public void SetSelectedGlow(Image glow)

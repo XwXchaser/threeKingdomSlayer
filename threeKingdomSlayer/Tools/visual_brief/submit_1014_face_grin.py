@@ -8,7 +8,7 @@
 提示词唯一真源：Tools/visual_brief/prompts/1014_face_grin_v1.*
 接口：POST https://api.muskapis.com/v1/images/edits（multipart，一张 image[]）
 模型：gpt-image-2.6-sunburst
-参数：size=1024x1024 / quality=max / input_fidelity=high / output_format=png / n=1 / 不传 background
+参数：size=1024x1024 / quality=max / 不发 input_fidelity / output_format=png / n=1 / 不传 background
 纪律：最多提交一次，不自动重试，不覆盖已有产物；400 不计费，改措辞再试但不降级输入图
 
 用法
@@ -43,7 +43,7 @@ MODELS_ENDPOINT = "https://api.muskapis.com/v1/models"
 MODEL = "gpt-image-2.6-sunburst"
 SIZE = "1024x1024"
 QUALITY = "max"
-INPUT_FIDELITY = "high"
+INPUT_FIDELITY = None  # 不发该字段；max+high 同发稳定 502（见 memory/gpt-image-workflow-check-20261022.md）
 TIMEOUT = 600
 
 
@@ -74,6 +74,8 @@ def build_multipart(fields, files):
     boundary = "----locus%s" % uuid.uuid4().hex
     out = bytearray()
     for k, v in fields.items():
+        if v is None:
+            continue
         out += ("--%s\r\n" % boundary).encode()
         out += ('Content-Disposition: form-data; name="%s"\r\n\r\n' % k).encode()
         out += (v + "\r\n").encode()

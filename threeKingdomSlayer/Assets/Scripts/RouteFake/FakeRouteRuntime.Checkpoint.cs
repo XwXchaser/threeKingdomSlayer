@@ -23,7 +23,7 @@ public sealed partial class FakeRouteRuntime : MonoBehaviour, IPropDestroyNotifi
             configurationVersion = routeConfig.configurationVersion,
             checkpointNodeId = _currentNode.nodeId,
             currentHealth = PlayerState.Instance.currentHealth,
-            maxHealthAtSave = PlayerState.Instance.heroConfig != null ? PlayerState.Instance.heroConfig.maxHealth : 100f,
+            maxHealthAtSave = PlayerState.Instance.MaxHealth,   // 含天赋 / 局内属性 / 力士饰品（2026-11-26）
             currentRevives = PlayerState.Instance.currentRevives,
             currentLevel = PlayerState.Instance.currentLevel,
             currentExp = PlayerState.Instance.currentExp,
@@ -50,7 +50,12 @@ public sealed partial class FakeRouteRuntime : MonoBehaviour, IPropDestroyNotifi
         foreach (var upgrade in PlayerState.Instance.acquiredUpgrades)
         {
             if (upgrade != null && upgrade.definition != null)
-                snapshot.upgrades.Add(new RouteUpgradeSaveState { upgradeId = upgrade.definition.upgradeId, level = upgrade.currentLevel });
+                snapshot.upgrades.Add(new RouteUpgradeSaveState
+                {
+                    upgradeId = upgrade.definition.upgradeId,
+                    level = upgrade.currentLevel,
+                    reviveChargesRemaining = AccessoryEffectRuntime.GetRemainingRevives(upgrade.definition.upgradeId),
+                });
         }
         if (ActiveSkillInventory.Instance != null)
         {
@@ -90,10 +95,15 @@ public sealed partial class FakeRouteRuntime : MonoBehaviour, IPropDestroyNotifi
         if (player == null) return false;
         // 血量按**比例**恢复：快照存的是绝对值 ✅，换英雄 / 改配置后绝对值会失真 ✅
         // （曾经出现过「快照血量 9999 / 最大血量 100」这种脏数据 ✅ —— 直接赋值会把血条撑爆 ✅）。
-        float maxHealthNow = player.heroConfig != null ? player.heroConfig.maxHealth : 100f;
-        float maxHealthAtSave = snapshot.maxHealthAtSave > 0f ? snapshot.maxHealthAtSave : maxHealthNow;
-        float restoredHealth = maxHealthNow * (snapshot.currentHealth / maxHealthAtSave);
-        player.currentHealth = Mathf.Clamp(restoredHealth, 0f, maxHealthNow);
+        // 2026-11-26：比例分母改成存档时的**实际生命上限**（含力士）；
+        // 重放升级会改变上限 → 先算好比例，等重放完再按**最终上限**落位。
+        float maxHealthAtSave = snapshot.maxHealthAtSave > 0f
+            ? snapshot.maxHealthAtSave
+            : (player.heroConfig != null ? player.heroConfig.maxHealth : 100f);
+        float savedHealthRatio = maxHealthAtSave > 0f
+            ? Mathf.Clamp01(snapshot.currentHealth / maxHealthAtSave)
+            : 1f;
+        player.currentHealth = player.MaxHealth;   // 占位：重放完再按比例落位
         player.currentRevives = snapshot.currentRevives;
         player.currentLevel = snapshot.currentLevel;
         player.currentExp = snapshot.currentExp;
@@ -154,9 +164,25 @@ public sealed partial class FakeRouteRuntime : MonoBehaviour, IPropDestroyNotifi
         // 快照恢复会先 ResetAll() 清空库存；恢复完成后再补一次默认赠送技能（幂等）。
         ActiveSkillInventory.Instance?.EnsureDefaultSkills();
         TimedPassiveModule.Instance?.SetSuppressImmediateEffects(false);
+
+        // 重放完成后：按**最终生命上限**（含力士 / 天赋 / 局内属性）落回血量比例。
+        float finalMaxHealth = player.MaxHealth;
+        player.currentHealth = Mathf.Clamp(finalMaxHealth * savedHealthRatio, 1f, finalMaxHealth);
+
+        // 防身护符：恢复剩余复活次数（重放时按配置满次初始化，这里覆盖回存档值）。
+        if (snapshot.upgrades != null)
+        {
+            for (int i = 0; i < snapshot.upgrades.Count; i++)
+            {
+                var savedUpgrade = snapshot.upgrades[i];
+                if (savedUpgrade == null || string.IsNullOrEmpty(savedUpgrade.upgradeId)) continue;
+                if (savedUpgrade.reviveChargesRemaining <= 0) continue;
+                AccessoryEffectRuntime.SetRemainingRevives(savedUpgrade.upgradeId, savedUpgrade.reviveChargesRemaining);
+            }
+        }
         if (UltimateSystem.Instance != null)
             UltimateSystem.Instance.SetEnergyForRouteRestore(snapshot.ultimateEnergy);
-        float maxHealth = player.heroConfig != null ? player.heroConfig.maxHealth : 100f;
+        float maxHealth = player.MaxHealth;
         int requiredExp = player.GetExpRequiredForNextLevel();
         player.OnHealthChanged?.Invoke(player.currentHealth, maxHealth);
         player.OnReviveCountChanged?.Invoke(player.currentRevives);

@@ -313,15 +313,37 @@ public sealed class EquipmentChoiceDrawer
         return tierWeights[tierWeights.Count - 1].tier;
     }
 
+    /// <summary>
+    /// 档内变体的有效权重（幸运 L2，2026-11-26）：只抬精良 / 传说变体的权重；
+    /// 池配置系数为 0 时不生效。
+    /// </summary>
+    private float EffectiveWeight(EquipmentVariantEntry entry)
+    {
+        float weight = Mathf.Max(1, entry != null ? entry.weight : 1);
+        var def = entry != null ? entry.variant : null;
+        if (def == null) return weight;
+
+        float luck = UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetLuck() : 0f;
+        if (luck <= 0f) return weight;
+
+        if (def.quality == UpgradeQuality.Fine)
+            weight *= 1f + luck * _config.luckFineWeightPerPoint;
+        else if (def.quality == UpgradeQuality.Legendary)
+            weight *= 1f + luck * _config.luckLegendaryWeightPerPoint;
+        return Mathf.Max(0f, weight);
+    }
+
     private EquipmentVariantEntry WeightedPick(List<EquipmentVariantEntry> bucket)
     {
-        int total = 0;
-        for (int i = 0; i < bucket.Count; i++) total += Mathf.Max(1, bucket[i].weight);
-        int roll = Mathf.Clamp((int)(_random01() * total), 0, total - 1);
-        int cumulative = 0;
+        float total = 0f;
+        for (int i = 0; i < bucket.Count; i++) total += EffectiveWeight(bucket[i]);
+        if (total <= 0f) return bucket[bucket.Count - 1];
+
+        float roll = Mathf.Clamp01(_random01()) * total;
+        float cumulative = 0f;
         for (int i = 0; i < bucket.Count; i++)
         {
-            cumulative += Mathf.Max(1, bucket[i].weight);
+            cumulative += EffectiveWeight(bucket[i]);
             if (roll < cumulative) return bucket[i];
         }
         return bucket[bucket.Count - 1];

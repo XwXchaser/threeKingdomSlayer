@@ -5,7 +5,7 @@ using UnityEngine;
 /// **饰品槽（换装）入口**（2026-11-24）：本局内已装备的饰品可以插拔、替换。
 ///
 /// 口径（`design/gameplay-progression-loop.md` §3.4）：
-///   · 饰品 = **占被动槽**的机制型被动（`AttackPassive` / `TimedPassive`）；
+///   · 饰品 = **占被动槽**的装备（`AttackPassive` / `TimedPassive` / `Accessory`）；
 ///   · 换掉饰品**不移除**玩家已获得的成长属性（属性是 `Numeric`，根本不在这套里）；
 ///   · 槽位基础 2 格，后面由局外成长扩（`TalentCapabilities.ExtraPassiveSlot`）。
 ///
@@ -39,11 +39,10 @@ public static class AccessoryLoadout
 
     public static bool IsFull => UsedSlots >= Capacity;
 
-    /// <summary>这件定义能不能走换装（= 占被动槽的饰品）。</summary>
+    /// <summary>这件定义能不能走换装（= 占被动槽的饰品，含常驻饰品 Accessory）。</summary>
     public static bool IsSwappable(UpgradeDefinition def)
     {
-        if (def == null) return false;
-        return def.category == UpgradeCategory.AttackPassive || def.category == UpgradeCategory.TimedPassive;
+        return def != null && UpgradeCategoryRules.OccupiesPassiveSlot(def.category);
     }
 
     /// <summary>当前装备的饰品（按 `PlayerState.acquiredUpgrades` 的持有顺序）。</summary>

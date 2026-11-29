@@ -219,6 +219,8 @@ public float GetDamageMultiplier() => Mathf.Max(0f, _damageMultiplier + _buffDam
 
 ### 5.3 转化器与防环
 
+> **历史示例**：下方“霸王血铠”的名称和具体数值仅用于说明转化器，不是传说饰品“霸王手镯”的正式配置。霸王手镯的已确认规则见 `design/gameplay-progression-loop.md` §4.4；二者是否为同件更名 / 改版尚未确认。
+
 ```csharp
 // 霸王血铠：每 100 点生命 → +20 攻击力
 new StatConverter { sourceStatId = "max_health", perSourceValue = 100f, targetStatId = "atk", gain = 20f }

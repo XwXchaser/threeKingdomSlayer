@@ -370,6 +370,8 @@ public class ActiveSkillInventory : MonoBehaviour
 
         float cd = entry.definition.GetCooldown(entry.level);
         float reduction = UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetActiveSkillCDReduction() : 0f;
+        // 冷却护符（2026-11-26）：与「专注」同池相加；已在冷却中的技能不重算，下次释放生效
+        reduction += AccessoryEffectRuntime.CooldownReduction;
         entry.cooldownDuration = cd * (1f - Mathf.Min(reduction, 1f));
         entry.cooldownRemaining = entry.cooldownDuration;
         OnCooldownsChanged?.Invoke();
@@ -388,6 +390,21 @@ public class ActiveSkillInventory : MonoBehaviour
     }
 
     public bool HasSkill(string upgradeId) => FindByUpgradeId(upgradeId) != null;
+
+    /// <summary>所有正在冷却的主动武装剩余冷却 -seconds（炼狱导管，2026-11-26）。</summary>
+    public void ReduceCooldowns(float seconds)
+    {
+        if (seconds <= 0f || _entries.Count == 0) return;
+        bool changed = false;
+        for (int i = 0; i < _entries.Count; i++)
+        {
+            var entry = _entries[i];
+            if (entry == null || entry.cooldownRemaining <= 0f) continue;
+            entry.cooldownRemaining = Mathf.Max(0f, entry.cooldownRemaining - seconds);
+            changed = true;
+        }
+        if (changed) OnCooldownsChanged?.Invoke();
+    }
 
     public void ResetCooldowns()
     {

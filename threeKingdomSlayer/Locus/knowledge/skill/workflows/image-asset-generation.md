@@ -63,6 +63,18 @@ Content-Type: multipart/form-data
 
 参考图职责建议：第一张用于严格锁定角色身份和造型，后续图片用于构图、像素风格、UI 语言或其他指定参考。prompt 中要明确优先级，避免把 Boss 或其他参考图的华丽元素错误转移到普通角色。
 
+### 动画 GIF（多帧一次生成）
+
+使用 **ReachAPI** 通道（`direct.reachapi.ai` + `REACH_API_KEY`），同步 `/v1/images/edits` 或异步 `/v1/images/create`，参数 `output_format=gif` + `frame_count` + `frame_duration_ms`。
+
+三条硬约束（2026-11-26 实测，详见 `skill/gpt-image-generation.md` 的「GIF 动图输出」）：
+
+1. **总像素 ≈1.5 MP 封顶**，每帧边长 ≈ `sqrt(1,572,864 ÷ frame_count)`（6 帧→512²、9 帧→414²）；`size` 与 `input.size` 在两个通道都被静默忽略。
+2. **无 alpha**，GIF 还是 256 色；必须自备绿幕、逐帧抠图，不能当透明素材直接用。
+3. 一次请求直接得到“最终帧数”，**不做抽帧**；帧数与清晰度互斥，先定帧数再评估能不能放大进画布。
+
+提示词按 `1..N` 逐帧列拍 + 逐张写参考图职责；循环类动作要额外给收束约束（实测只写一句“末帧回到首帧”不可靠）。
+
 ## 透明背景专项工作流
 
 ### 请求参数选择与透明能力
@@ -75,7 +87,7 @@ low | medium | high | xhigh | max | auto
 
 - 当前项目对所有 GPT Image 请求统一使用 `quality=max`，包括草稿、候选、去背探针和批处理；未经用户明确要求，不为降低成本或尝试效果而使用 `low`、`medium`、`high` 或 `xhigh`。
 - `max` 是当前已知最高档位，没有证据表明存在更高档位。
-- 参考图编辑同时使用 `input_fidelity=high`；它与 `quality=max` 是独立参数，前者提高参考保真倾向，但不能锁死局部重绘。
+- 参考图编辑**默认不发送 `input_fidelity`**：`quality=max` + `input_fidelity=high` 同发会让真实出图稳定 502/503（2026-11-29 实测，8 次连败；2026-11-26 P2/P6 探针同型），去掉该字段后 200。确实需要锁保真时，先把 `quality` 降到默认档再单独发。证据见 `memory/gpt-image-workflow-check-20261022.md`「2026-11-29 复检」。
 - **编辑任务必须先判定“是只删除/局部改，还是全量重绘”**：不能靠肉眼看“还是同一个角色”或“包围框差不多”下结论。可复用判据与实测阈值见 `memory/gpt-image-edit-redraw-detection.md`（2026-10-16 实测：写了“不重绘/不重缩放/锁定画布”仍被整幅重画，源主体实心像素保留率仅 0.65%）。
 - `max` 可能带来更丰富的细节，也可能重绘更多局部；必须比较角色身份、姿态、边缘和素材可用性，不能只看文件更大。
 
@@ -90,7 +102,7 @@ output_format: "png" 或 "webp"
 
 历史观察：同名模型的编辑接口曾对 `background=transparent` 返回 HTTP 400 `Transparent background is not supported for this model.`；去掉参数后编辑成功，但曾得到 RGB 背景或绘入的棋盘格。该记录保留用于解释旧结果，不覆盖后续成功实测。
 
-当前已验证的编辑透明分支：`gpt-image-2.5-sunburst` + `/v1/images/edits` + `quality=max` + `input_fidelity=high` + `size=1024x1024` + `output_format=png` + `background=transparent` 返回 HTTP 200，并得到 RGBA PNG。
+当前已验证的编辑透明分支（**参数已更新**）：`gpt-image-2.6-sunburst` + `/v1/images/edits` + `quality=max` + **不发送 `input_fidelity`** + `size=1024x1024` + `output_format=png` + `background=transparent` → HTTP 200（44–48s），原生 RGBA。历史记录里的 `input_fidelity=high` 版本已会 502，保留仅作溯源。
 
 ```json
 {
@@ -237,7 +249,7 @@ output_format: png
 image[]: 未标注、未去背的实际视频 RGB 帧
 ```
 
-本测试历史上使用 `high`，没有把 `high` 与 `max` 做对照，不能声称降低质量档位必然消除重绘。按当前项目规则，后续所有 GPT Image 请求统一使用 `quality=max`，并保持 `input_fidelity=high`（编辑/融合时）。一次性输入/输出路径、完整请求与响应、Alpha 数值及位置变化记录在 `memory/video-generation-case-log.md` 的“持剑敌军 v4 Idle 与 GPT Image 单帧去背”条目，工作流只保留可复用规则。
+本测试历史上使用 `high`，没有把 `high` 与 `max` 做对照，不能声称降低质量档位必然消除重绘。按当前项目规则，后续 GPT Image 请求统一使用 `quality=max`；**编辑/融合时不发送 `input_fidelity`**（与 `max` 同发会 502，见上文与 `memory/gpt-image-workflow-check-20261022.md`「2026-11-29 复检」）。一次性输入/输出路径、完整请求与响应、Alpha 数值及位置变化记录在 `memory/video-generation-case-log.md` 的“持剑敌军 v4 Idle 与 GPT Image 单帧去背”条目，工作流只保留可复用规则。
 
 #### 执行规则
 

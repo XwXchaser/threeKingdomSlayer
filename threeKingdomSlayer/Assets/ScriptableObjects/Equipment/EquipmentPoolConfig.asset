@@ -15,7 +15,7 @@ MonoBehaviour:
   variants:
   - variant: {fileID: 11400000, guid: 6c0f2f4854ee0244daeac817f4cb828a, type: 2}
     tier: 1
-    weight: 0
+    weight: 100
   - variant: {fileID: 11400000, guid: f92ac42a92a07d44d8e2213b31ff0452, type: 2}
     tier: 1
     weight: 100
@@ -37,40 +37,40 @@ MonoBehaviour:
   - variant: {fileID: 11400000, guid: 894de3689a6692f41be5c5cf47b960a3, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: 0e968b19ca0b1fe4e8d9cc72b814bfef, type: 2}
+  - variant: {fileID: 11400000, guid: 4edc485bbf60e604b8edaa79e223f9e7, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: f1b74622f7f7d394cb36dbc89731662a, type: 2}
-    tier: 1
-    weight: 0
-  - variant: {fileID: 11400000, guid: 4f8408a000a49ad47b01f58b8f8fbb09, type: 2}
+  - variant: {fileID: 11400000, guid: f7d7212c03f2ce64e808d4f81a37b6db, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: 497e6470ebb471d429716199c6aa2824, type: 2}
+  - variant: {fileID: 11400000, guid: 43e7448ea7cbcd441b5d4368aa0b769c, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: a2a47bf6f63ff334eaa42819ada48a92, type: 2}
+  - variant: {fileID: 11400000, guid: b09e979e01812884ca6659c5d5c178fb, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: 99cb5a0f1a541db4db3016f39b7a3a21, type: 2}
+  - variant: {fileID: 11400000, guid: 3dad0f445f1fe04418cd3356d63abfd3, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: 570297b9f08ef0c42988680913f70bd3, type: 2}
+  - variant: {fileID: 11400000, guid: f4e65560116971c448dcb3424bf8eda0, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: dc0cedf370225574297d20b47db525ce, type: 2}
+  - variant: {fileID: 11400000, guid: 9681ed23242f86c4098f609c64af9b37, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: 09b9ff8cbd0cdc94d948318ab03e8ff3, type: 2}
+  - variant: {fileID: 11400000, guid: 81cea18ae1f5a174e81403198cbdce4e, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: 9c919953ed46de2468f665083a1ddd49, type: 2}
+  - variant: {fileID: 11400000, guid: 3d23a999b9537b944aa77b81919ef2bb, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: a3fb529a45fd69244b7df19bf238a9d4, type: 2}
+  - variant: {fileID: 11400000, guid: 463a87da5d4b234448992dcbc2ed209d, type: 2}
     tier: 1
     weight: 100
-  - variant: {fileID: 11400000, guid: d28fdc07108c66e41b69d9a43ab3167c, type: 2}
+  - variant: {fileID: 11400000, guid: 2bf3d81366960844f93f4b3c7bc3bf3e, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 4a4edbcfcc45f0d44b262b634c173cc0, type: 2}
     tier: 1
     weight: 100
   stages:
@@ -80,3 +80,5 @@ MonoBehaviour:
     tierWeights:
     - tier: 1
       weight: 1
+  luckFineWeightPerPoint: 0
+  luckLegendaryWeightPerPoint: 0

@@ -13,16 +13,6 @@ MonoBehaviour:
   m_Name: AttributePoolConfig
   m_EditorClassIdentifier: 
   variants:
-  - upgrade: {fileID: 11400000, guid: e5f4828a57240fd48a2b0c1048f30f90, type: 2}
-    weight: 100
-  - upgrade: {fileID: 11400000, guid: 3fc88d0e01fc4a34cb3f123aefc9acaf, type: 2}
-    weight: 100
-  - upgrade: {fileID: 11400000, guid: 6c85c67f02251b745a264f2f6057f27d, type: 2}
-    weight: 100
-  - upgrade: {fileID: 11400000, guid: 961580bcfd22c5842baa8ea69dc7d8f4, type: 2}
-    weight: 100
-  - upgrade: {fileID: 11400000, guid: 810784d3604ab674b9952b8f79c21f06, type: 2}
-    weight: 100
   - upgrade: {fileID: 11400000, guid: 70807bf499eacb54abe1dfb8d576b65e, type: 2}
     weight: 100
   - upgrade: {fileID: 11400000, guid: 3c0914d8a1a7c324284d83fb4f863c93, type: 2}
@@ -31,20 +21,44 @@ MonoBehaviour:
     weight: 100
   - upgrade: {fileID: 11400000, guid: 2b9a84ee93ab1eb40ba4ecabf6a72606, type: 2}
     weight: 100
-  - upgrade: {fileID: 11400000, guid: d216bdf8d0deb414596b22fb5afd5221, type: 2}
-    weight: 100
-  - upgrade: {fileID: 11400000, guid: 6ae10de45f8beaf4bbf7a1fbc3dd1f77, type: 2}
-    weight: 100
   - upgrade: {fileID: 11400000, guid: ee765578e1232b5489de4320c8a958ee, type: 2}
     weight: 100
-  - upgrade: {fileID: 11400000, guid: 6e09559f589a69044859ee7c56d8d912, type: 2}
+  - upgrade: {fileID: 11400000, guid: a605b1102428df44895d7fbadeb45fba, type: 2}
     weight: 100
-  - upgrade: {fileID: 11400000, guid: 02e101fc32116034eaf8d31ffd438460, type: 2}
+  - upgrade: {fileID: 11400000, guid: 0e9101722368b0a4ab5d00ce8591c8df, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: c659c22239b541147bdd98334b730a8e, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: db9d9f94cdfa600488f97f5dce4293ac, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: a97d7a8b2e9f33c42b3c1560f2b494fb, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: 2417b5185d140c7409bbf8f2a407fe23, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: 837d581de2032da4bab6cbbca09ea4e2, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: 1e5a083a0020d704599524bb9c7fb8a0, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: 67d521bee845d4b44b42bb6c4263c015, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: accd511e27d367546b65844f1411de46, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: bcbe465b33924594ab2b914e4e394362, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: de599cb70b55a9d4a87e5e01ca0c5ea5, type: 2}
+    weight: 100
+  - upgrade: {fileID: 11400000, guid: d604014b2594a584ab71d58fac19bbdb, type: 2}
     weight: 100
   qualityWeights:
   - quality: 0
     weight: 1
   - quality: 1
-    weight: 0
+    weight: 0.06
   - quality: 2
-    weight: 0
+    weight: 0.017
+  luckFineWeightPerPoint: 0
+  luckLegendaryWeightPerPoint: 0
+  pityFineStep: 0.03
+  pityFineMaxBonus: 0.22
+  pityLegendaryStep: 0.0055
+  pityLegendaryMaxBonus: 0.06

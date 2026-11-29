@@ -22,9 +22,12 @@ MonoBehaviour:
   maxLevel: 5
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
   unlockedByDefault: 1
   effectType: cooldown_reduction
   statId: cooldown_reduction
+  attributeCategory: 3
   numericLevels:
   - floatValue: 0.08
     intValue: 0

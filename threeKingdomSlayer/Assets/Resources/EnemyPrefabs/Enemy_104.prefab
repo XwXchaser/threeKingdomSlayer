@@ -246,6 +246,9 @@ MonoBehaviour:
   coinReward: 10
   expReward: 400
   gemSprite: {fileID: 0}
+  permanentSuperArmor: 0
+  burnDamageTakenMultiplier: 1
+  burnNeverExpires: 0
   isBoss: 1
   bossHealthBarPrefab: {fileID: 3365436119990249603, guid: 9a1fc4950f5206a4bb1f8a56c5ef9c61, type: 3}
   bossPhases:

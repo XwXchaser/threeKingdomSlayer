@@ -210,6 +210,16 @@ public GameObject freezeMeltEffectPrefab;
     [Tooltip("死亡掉落的经验宝石精灵（为空时使用 ExpGemManager 默认 prefab）")]
     public Sprite gemSprite;
 
+    [Header("变体机制（藤甲兵：101 剑士系）")]
+    [Tooltip("**全场霸体**：轻攻击打不断前摇；重攻击/削韧仍可拆（破势眩晕期间临时解除，眩晕结束自动恢复）。\n" +
+             "与 BOSS 阶段霸体互不影响：普通敌人只有勾了本项才进入霸体窗口。")]
+    public bool permanentSuperArmor;
+    [Tooltip("**火易伤**：受到灼烧每跳伤害的倍率（1 = 不变，藤甲兵 1.5 = 每跳 ×1.5）。\n" +
+             "只作用于灼烧（EnemyStatusBurn）跳伤，不影响直接伤害与其它 DoT。")]
+    [Range(0f, 5f)] public float burnDamageTakenMultiplier = 1f;
+    [Tooltip("**灼烧不退**：灼烧跳数不再自然归零，状态保持到敌人死亡（单跳伤害仍由施加时的总伤害/跳数决定）。")]
+    public bool burnNeverExpires;
+
     [Header("BOSS")]
     public bool isBoss;
     [Tooltip("Boss 血条 Prefab（可选，为 null 时使用 BattleHUD 默认模板）")]

@@ -110,6 +110,11 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
     [Tooltip("路线来源（提供节点与出口资产）。留空 = 自动找可选路线里的第一条。")]
     public FakeRouteStageConfig sourceRoute;
 
+    [Header("无尽专用内容表（按圈随机）")]
+    [Tooltip("每个节点可挂多张关卡卡，按圈数随机抽一张（同一圈同一节点固定）。\n" +
+             "留空 / 节点没配 = 回退到剧情关节点自己的第一张 battleConfig。")]
+    public EndlessContentTable contentTable;
+
     [Header("测试（临时）")]
     [Tooltip("勾上后：**第一圈的 N1 / E0** 节点所有敌人都按精英处理（100% 掉装备宝箱），用于验收换装。\n" +
              "只影响这两个节点；节点结束 / 本局结束自动清除。测试完取消勾选。")]
@@ -155,6 +160,11 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
     private StageConfig _formationSource;
     private bool _choicePanelOpen;
 
+    /// <summary>本局已抽定的节点关卡卡（key = "圈:节点"）；同一圈同一节点只抽一次。</summary>
+    private readonly Dictionary<string, StageConfig> _pickedNodeCards = new Dictionary<string, StageConfig>();
+    /// <summary>已经警告过的“内容表里没可用卡”的 key，避免每帧刷日志。</summary>
+    private readonly HashSet<string> _warnedEmptyCardNodes = new HashSet<string>();
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -184,6 +194,8 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         Circle = 1;
         NodeIndex = 1;
         Ledger.Reset();
+        _pickedNodeCards.Clear();
+        _warnedEmptyCardNodes.Clear();
 
         if (!BuildRouteGraph())
         {
@@ -464,6 +476,7 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         NodeIndex = 1;
         CurrentBranchName = "";
         _visitCounts.Clear();
+        _pickedNodeCards.Clear();          // 换圈 = 重新抽节点内容
 
         // 本圈节点数（左路 / 右路长度不同 → 面板显示的总数也不同）
         NodeCount = CountCircleNodes();
@@ -690,11 +703,46 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         return TryGetNodeBattleConfig(_currentNodeId, out _);
     }
 
-    /// <summary>取节点自己的手写关卡配置（<c>FakeRouteNodeConfig.battleEntries[].battleConfig</c>）。</summary>
+    /// <summary>
+    /// 取当前节点要用的关卡配置。
+    ///
+    /// 优先级：
+    ///   ① **无尽专用内容表**（<see cref="contentTable"/>）：按圈随机抽一张（同一圈同一节点固定）；
+    ///   ② 回退：剧情关节点自己的第一张 <c>battleEntries[].battleConfig</c>（旧行为）。
+    /// </summary>
     private bool TryGetNodeBattleConfig(string nodeId, out StageConfig cfg)
     {
         cfg = null;
         if (string.IsNullOrEmpty(nodeId)) return false;
+
+        string key = Circle + ":" + nodeId;
+
+        // ① 无尽专用内容表
+        if (contentTable != null && contentTable.HasNode(nodeId))
+        {
+            if (_pickedNodeCards.TryGetValue(key, out var cached) && cached != null)
+            {
+                cfg = cached;
+                return true;
+            }
+
+            if (contentTable.TryPick(nodeId, Circle, seed, out var picked, out int usedSlot) && picked != null)
+            {
+                _pickedNodeCards[key] = picked;
+                cfg = picked;
+                Debug.Log($"[Endless] 节点 {nodeId} 第 {Circle} 圈抽到关卡 {picked.name}" +
+                          $"（用第 {usedSlot + 1} 圈的卡，候选 {contentTable.CollectCandidates(nodeId, Circle).Count} 张）");
+                return true;
+            }
+
+            if (_warnedEmptyCardNodes.Add(key))
+            {
+                Debug.LogWarning($"[Endless] 内容表里节点 {nodeId} 在第 {Circle} 圈没有任何可用关卡卡" +
+                                 $"→ 回退到剧情关节点的第一张卡");
+            }
+        }
+
+        // ② 回退：剧情关节点的第一张卡
         if (!_nodes.TryGetValue(nodeId, out var node) || node == null || node.battleEntries == null) return false;
         for (int i = 0; i < node.battleEntries.Count; i++)
         {
@@ -972,6 +1020,8 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
 
     private void ResetRunState()
     {
+        // 新一局：属性抽卡保底计数归零
+        AttributeChoiceDrawer.ResetPity();
         EquipmentDropTestMode.ForceAllDrops = false;
         // 清掉上一局可能残留的飞行宝箱，避免新一局波末被旧箱子阻塞 / 误入队。
         EquipmentChestManager.Instance?.ClearAll();

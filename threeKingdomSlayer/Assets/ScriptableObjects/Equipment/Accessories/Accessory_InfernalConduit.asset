@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d03b395c4f7adfa48ab9f00ab363a9db, type: 3}
+  m_Name: Accessory_InfernalConduit
+  m_EditorClassIdentifier: 
+  category: 6
+  upgradeId: accessory_infernal_conduit
+  displayName: "\u70BC\u72F1\u5BFC\u7BA1"
+  descriptionTemplate: "\u547D\u4E2D\u4F7F\u6240\u6709\u4E3B\u52A8\u6B66\u88C5\u51B7\u5374
+    -{0} \u79D2\uFF0C\u5E76\u9644\u52A0\u76F8\u5F53\u4E8E\u672C\u6B21\u4F24\u5BB3
+    {1}% \u7684\u707C\u70E7\uFF0C\u6301\u7EED {2} \u79D2"
+  extraDescriptionTemplate: 
+  levelFeatureDescriptions: []
+  rarity: 0
+  maxLevel: 3
+  defaultLevelCap: 0
+  quality: 2
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
+  effectType: accessory_infernal_conduit
+  statId: 
+  attributeCategory: 0
+  numericLevels: []
+  floatValue: 0
+  intValue: 0
+  secondaryIntValue: 0
+  stringValue: 
+  baseAttackConfig: {fileID: 0}
+  icon: {fileID: 21300000, guid: 2075a3a4fd173c648900c673f4c4edaf, type: 3}
+  phantomLevels: []
+  timedAoeLevels: []
+  timedArrowLevels: []
+  returnWaveLevels: []
+  chainBounceLevels: []
+  cycloneLevels: []
+  arrowVolleyLevels: []
+  reflectShieldLevels: []
+  chargeShockwaveLevels: []
+  chargeAttackShockwaveLevels: []
+  waveLevels: []
+  chargeHitShockwaveLevels: []
+  diseaseLevels: []
+  axeSmashLevels: []
+  chainPullLevels: []
+  triggerParam: 0
+  phantomSteps: []
+  useCount: 1
+  gestureId: 
+  cycloneItemConfig:
+    durationSeconds: 0
+    intervalSeconds: 0
+    cooldownSeconds: 0
+    rowCount: 0
+    initialDamage: 0
+    landingDamagePercent: 0
+  prerequisites: []
+  requiredTalentIds: []
+  accessoryLevels:
+  - attackPowerPercent: 0
+    fullHealthAttackPowerPercent: 0
+    berserkPerMissingPercent: 0
+    berserkAttackPowerPercent: 0
+    berserkAttackSpeedPercent: 0
+    berserkMaxMissingPercent: 0
+    maxHealthPercent: 0
+    cooldownReduction: 0
+    expPercent: 0
+    dotPercent: 0
+    shredPerHitPercent: 0
+    shredCapPercent: 0
+    convertPerMaxHealth: 0
+    convertAttackGain: 0
+    reviveCharges: 0
+    reviveHealPercent: 0
+    singleTargetBonusPercent: 0
+    onHitCooldownSeconds: 0.5
+    burnPercentOfHit: 0.1
+    burnDurationSeconds: 3
+  - attackPowerPercent: 0
+    fullHealthAttackPowerPercent: 0
+    berserkPerMissingPercent: 0
+    berserkAttackPowerPercent: 0
+    berserkAttackSpeedPercent: 0
+    berserkMaxMissingPercent: 0
+    maxHealthPercent: 0
+    cooldownReduction: 0
+    expPercent: 0
+    dotPercent: 0
+    shredPerHitPercent: 0
+    shredCapPercent: 0
+    convertPerMaxHealth: 0
+    convertAttackGain: 0
+    reviveCharges: 0
+    reviveHealPercent: 0
+    singleTargetBonusPercent: 0
+    onHitCooldownSeconds: 0.8
+    burnPercentOfHit: 0.15
+    burnDurationSeconds: 3
+  - attackPowerPercent: 0
+    fullHealthAttackPowerPercent: 0
+    berserkPerMissingPercent: 0
+    berserkAttackPowerPercent: 0
+    berserkAttackSpeedPercent: 0
+    berserkMaxMissingPercent: 0
+    maxHealthPercent: 0
+    cooldownReduction: 0
+    expPercent: 0
+    dotPercent: 0
+    shredPerHitPercent: 0
+    shredCapPercent: 0
+    convertPerMaxHealth: 0
+    convertAttackGain: 0
+    reviveCharges: 0
+    reviveHealPercent: 0
+    singleTargetBonusPercent: 0
+    onHitCooldownSeconds: 1.2
+    burnPercentOfHit: 0.2
+    burnDurationSeconds: 3

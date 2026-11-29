@@ -15,12 +15,20 @@ using UnityEngine;
     public bool CanFormat(UpgradeDefinition def, int nextLevel) => true;
 
     /// <summary>累加到指定等级的数值配置（用于文案里的累计值）。</summary>
+    /// <summary>按等级取数值；属性超过行数时重复最后一行（无单卡上限）。</summary>
+    private static NumericLevelConfig GetLevelNumericConfig(UpgradeDefinition def, int level)
+    {
+        return UpgradeRewardClassifier.IsAttribute(def)
+            ? def.GetNumericConfigClamped(level)
+            : def.GetNumericConfig(level);
+    }
+
     private static NumericLevelConfig GetCumulativeNumericConfig(UpgradeDefinition def, int level)
     {
         var total = new NumericLevelConfig();
         for (int i = 1; i <= level; i++)
         {
-            var config = def.GetNumericConfig(i);
+            var config = GetLevelNumericConfig(def, i);
             total.floatValue += config.floatValue;
             total.intValue += config.intValue;
             total.secondaryIntValue += config.secondaryIntValue;
@@ -32,7 +40,7 @@ using UnityEngine;
     private static NumericLevelConfig GetDisplayNumericConfig(UpgradeDefinition def, int level)
     {
         return def.effectType == "attack_range_boost"
-            ? def.GetNumericConfig(level)
+            ? GetLevelNumericConfig(def, level)
             : GetCumulativeNumericConfig(def, level);
     }
 
@@ -40,6 +48,10 @@ using UnityEngine;
         /// <inheritdoc/>
         public string Format(UpgradeDefinition def, string desc, int nextLevel)
         {
+            // 常驻饰品（2026-11-26）：每级行是绝对值，单独一条分支。
+            if (def.category == UpgradeCategory.Accessory)
+                return FormatAccessory(def, desc, nextLevel);
+
             if (def.category == UpgradeCategory.ActiveSkill && def is ActiveSkillDefinition activeSkill)
         {
             if (activeSkill.activeEffectType == ActiveSkillEffectType.FireAoe && activeSkill.timedAoeLevels != null && nextLevel <= activeSkill.timedAoeLevels.Count)
@@ -223,7 +235,8 @@ using UnityEngine;
         }
         else if (def.effectType == "max_health" || def.effectType == "attack_power"
                  || def.effectType == "guard_break_threshold" || def.effectType == "damage_reduction"
-                 || def.effectType == "crit_rate" || def.effectType == "crit_damage")
+                 || def.effectType == "crit_rate" || def.effectType == "crit_damage"
+                 || def.effectType == "luck")
         {
             // ★ 角色属性（2026-11-19）：显示**累计值**（与 charge_damage_reduction 同口径）。
             //   {0} = 百分比（floatValue × 100），{1} = 绝对值（intValue）。
@@ -263,6 +276,60 @@ using UnityEngine;
         }
 
         return desc;
+        }
+
+        /// <summary>常驻饰品：每级行是绝对值（不是累计），直接读该行。</summary>
+        private static string FormatAccessory(UpgradeDefinition def, string desc, int nextLevel)
+        {
+            var accessory = def as AccessoryDefinition;
+            var cfg = accessory != null ? accessory.GetAccessoryConfig(nextLevel) : default;
+            switch (def.effectType)
+            {
+                case AccessoryEffectTypes.AttackPercent:
+                    desc = desc.Replace("{0}", (cfg.attackPowerPercent * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.FullHealthAttackPercent:
+                    desc = desc.Replace("{0}", (cfg.fullHealthAttackPowerPercent * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.Berserk:
+                    desc = desc.Replace("{0}", (cfg.berserkPerMissingPercent * 100f).ToString("F0"));
+                    desc = desc.Replace("{1}", (cfg.berserkAttackPowerPercent * 100f).ToString("F0"));
+                    desc = desc.Replace("{2}", (cfg.berserkAttackSpeedPercent * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.MaxHealthPercent:
+                    desc = desc.Replace("{0}", (cfg.maxHealthPercent * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.LifeToAttack:
+                    desc = desc.Replace("{0}", cfg.convertPerMaxHealth.ToString("F0"));
+                    desc = desc.Replace("{1}", cfg.convertAttackGain.ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.CooldownReduction:
+                    desc = desc.Replace("{0}", (cfg.cooldownReduction * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.ExpPercent:
+                    desc = desc.Replace("{0}", (cfg.expPercent * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.DamageOverTime:
+                    desc = desc.Replace("{0}", (cfg.dotPercent * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.Shred:
+                    desc = desc.Replace("{0}", (cfg.shredPerHitPercent * 100f).ToString("F0"));
+                    desc = desc.Replace("{1}", (cfg.shredCapPercent * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.InfernalConduit:
+                    desc = desc.Replace("{0}", cfg.onHitCooldownSeconds.ToString("F1"));
+                    desc = desc.Replace("{1}", (cfg.burnPercentOfHit * 100f).ToString("F0"));
+                    desc = desc.Replace("{2}", cfg.burnDurationSeconds.ToString("F1"));
+                    break;
+                case AccessoryEffectTypes.Precision:
+                    desc = desc.Replace("{0}", (cfg.singleTargetBonusPercent * 100f).ToString("F0"));
+                    break;
+                case AccessoryEffectTypes.ReviveCharges:
+                    desc = desc.Replace("{0}", cfg.reviveCharges.ToString());
+                    desc = desc.Replace("{1}", (cfg.reviveHealPercent * 100f).ToString("F0"));
+                    break;
+            }
+            return desc;
         }
     }
     

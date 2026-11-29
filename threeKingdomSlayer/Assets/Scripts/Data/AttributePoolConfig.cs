@@ -29,6 +29,22 @@ public class AttributePoolConfig : ScriptableObject
              "· 权重 = 0 表示本次不抽该品质（合法配置，不报错）；\n" +
              "· 正式概率由用户填写，代码里不写死数值。")]
     public List<UpgradeQualityWeight> qualityWeights = new List<UpgradeQualityWeight>();
+
+    [Header("幸运：品质权重加成（0 = 暂不生效）")]
+    [Tooltip("每 1 点幸运（1.0 = 100%）给**精良**品质权重增加多少倍；0 = 幸运暂不影响属性品质。")]
+    [Min(0f)] public float luckFineWeightPerPoint = 0f;
+    [Tooltip("每 1 点幸运给**传说**品质权重增加多少倍；0 = 幸运暂不影响属性品质。")]
+    [Min(0f)] public float luckLegendaryWeightPerPoint = 0f;
+
+    [Header("保底（连续未出时提升权重，出即归零）")]
+    [Tooltip("每连续错过 1 次精良，给精良权重加多少（绝对值；仅当精良本来有权重且有候选时生效）。")]
+    [Min(0f)] public float pityFineStep = 0.15f;
+    [Tooltip("精良保底加成上限。")]
+    [Min(0f)] public float pityFineMaxBonus = 1.5f;
+    [Tooltip("每连续错过 1 次传说，给传说权重加多少（绝对值）。")]
+    [Min(0f)] public float pityLegendaryStep = 0.02f;
+    [Tooltip("传说保底加成上限。")]
+    [Min(0f)] public float pityLegendaryMaxBonus = 0.4f;
 }
 
 /// <summary>某个品质的全局出现权重。</summary>

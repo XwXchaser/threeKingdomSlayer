@@ -15,15 +15,19 @@ MonoBehaviour:
   category: 0
   upgradeId: attack_power
   displayName: "\u9510\u610F"
-  descriptionTemplate: "\u6240\u6709\u62DB\u5F0F\u4F24\u5BB3\u63D0\u5347 {1} \u70B9"
+  descriptionTemplate: "\u653B\u51FB\u529B +{1}"
   extraDescriptionTemplate: 
   levelFeatureDescriptions: []
   rarity: 0
   maxLevel: 10
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
   effectType: attack_power
   statId: attack_power
+  attributeCategory: 1
   numericLevels:
   - floatValue: 0
     intValue: 1

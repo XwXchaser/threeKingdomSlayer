@@ -45,8 +45,9 @@ public partial class AttackSystem : MonoBehaviour
         float baseDmg = cfg.damage;
         float bonusPerLevel = _unlockedFloatValues.TryGetValue(unlockId, out float fv) ? fv : 0f;
         float rawDmg = baseDmg + bonusPerLevel * (level - 1);
+        // 解锁攻击属于**武器招式** → 吃攻击力（ComputeWeaponDamage）
         float finalDmg = UpgradeEffectManager.Instance != null
-            ? UpgradeEffectManager.Instance.ComputeDamage(rawDmg)
+            ? UpgradeEffectManager.Instance.ComputeWeaponDamage(rawDmg)
             : rawDmg;
 
         List<Enemy> targets;

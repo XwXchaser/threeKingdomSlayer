@@ -7,7 +7,7 @@ using UnityEngine;
 ///   · `ResetAll` 是**开局 / 重开**用的全量清零：连主动技能、道具一起清，并重置各项倍率基线；
 ///   · 本方法是**换装**用的单件卸载：只拆这一件，**不动**其它已获得内容、不动玩家血量。
 ///
-/// ⚠ 只支持**占被动槽**的饰品（<see cref="UpgradeCategory.AttackPassive"/> / <see cref="UpgradeCategory.TimedPassive"/>）。
+/// ⚠ 只支持**占被动槽**的饰品（<see cref="UpgradeCategory.AttackPassive"/> / <see cref="UpgradeCategory.TimedPassive"/> / <see cref="UpgradeCategory.Accessory"/>）。
 /// 机制型条目（地刺 / 击退波 / 聚拢波 / 反伤…）是 `Numeric`，效果压进 `_statLayers` / `_executors`，
 /// **没有可逆的减法**（层叠混合 / 乘算），硬拆会把数值算错 ⇒ 明确拒绝，返回 false。
 ///
@@ -24,9 +24,10 @@ public partial class UpgradeEffectManager
         if (def == null) return false;
         if (!_appliedUpgrades.TryGetValue(def.upgradeId, out int level) || level <= 0) return false;
 
-        bool occupiesSlot = def.category == UpgradeCategory.AttackPassive
-                         || def.category == UpgradeCategory.TimedPassive;
-        if (!occupiesSlot)
+        // 力士这类改生命上限的饰品：拆下前先记下旧上限，拆完把当前血量扣回增量
+        float maxHealthBefore = PlayerState.Instance != null ? PlayerState.Instance.MaxHealth : 0f;
+
+        if (!UpgradeCategoryRules.OccupiesPassiveSlot(def.category))
         {
             Debug.LogWarning($"[UpgradeEffectManager] {def.upgradeId} 不是占槽饰品（category={def.category}），不支持拆卸");
             return false;
@@ -36,8 +37,10 @@ public partial class UpgradeEffectManager
         foreach (var exec in _executors.Values)
             exec.Remove(def.upgradeId);
 
-        // ② 注销触发模块
-        if (def.category == UpgradeCategory.TimedPassive)
+        // ② 注销运行态：常驻饰品走拉取式运行态，其余走触发模块
+        if (def.category == UpgradeCategory.Accessory)
+            AccessoryEffectRuntime.Unequip(def.upgradeId);
+        else if (def.category == UpgradeCategory.TimedPassive)
             TimedPassiveModule.Instance?.Unregister(def.upgradeId);
         else
             PassiveTriggerModule.Instance?.Unregister(def.upgradeId);
@@ -64,6 +67,8 @@ public partial class UpgradeEffectManager
                 if (u != null && u.definition == def) ps.acquiredUpgrades.RemoveAt(i);
             }
         }
+
+        ApplyAccessoryMaxHealthDelta(def, maxHealthBefore);
 
         OnUpgradesReset?.Invoke();
         Debug.Log($"[UpgradeEffectManager] 拆下饰品 {def.displayName}（Lv.{level}），剩余被动槽占用 {_passiveSlotUsers}");

@@ -157,7 +157,9 @@ public class EnemyManager : MonoBehaviour
 
         // 经验值流转：击杀 → 生成经验宝石飞向经验条
         // 经验 = 敌人基础经验 × 升级加成 × **本波经验倍率**（教学关用来控制「哪一杀会升级」）
-        float expMult = UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetExpMultiplier() : 1f;
+        // 升级护符（2026-11-26）：与「智慧」同池相加（两者都是 1 + Σ 加成）
+        float expMult = (UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetExpMultiplier() : 1f)
+                        + AccessoryEffectRuntime.ExpPercent;
         float waveExpMult = 1f;
         var waveCfg = WaveSpawner.Instance != null ? WaveSpawner.Instance.CurrentWaveConfig : null;
         if (waveCfg != null) waveExpMult = waveCfg.expMultiplier;

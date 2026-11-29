@@ -31,6 +31,12 @@ public class EquipmentPoolConfig : ScriptableObject
              "⚠ 正式分段与概率由用户填写；这里不写死任何数值。")]
     public List<EquipmentTierStage> stages = new List<EquipmentTierStage>();
 
+    [Header("幸运：档内品质权重加成（L2，0 = 暂不生效）")]
+    [Tooltip("每 1 点幸运（1.0 = 100%）给**精良**变体的档内权重增加多少倍；0 = 幸运暂不影响装备品质。")]
+    [Min(0f)] public float luckFineWeightPerPoint = 0f;
+    [Tooltip("每 1 点幸运给**传说**变体的档内权重增加多少倍；0 = 幸运暂不影响装备品质。")]
+    [Min(0f)] public float luckLegendaryWeightPerPoint = 0f;
+
     /// <summary>匹配某个内部圈数的阶段；没有命中返回 null（由抽取器报配置错误）。</summary>
     public EquipmentTierStage FindStage(int circle)
     {

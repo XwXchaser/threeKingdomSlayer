@@ -171,8 +171,8 @@ public static class EquipmentLoadout
             error = problem;
             return false;
         }
-        // 影之武装 = 主动槽；饰品 = 被动槽。**AttackPassive 与 TimedPassive 都是饰品，可互换**
-        // （2026-11-25 实测：替换列表里点旧饰品时被“类别不一致”误拒）。
+        // 影之武装 = 主动槽；饰品 = 被动槽。**所有占被动槽的类别都是饰品，可互换**
+        // （AttackPassive / TimedPassive / Accessory；2026-11-25 实测过“类别不一致”误拒）。
         if (!SameSlotCategory(oldDefinition.category, newVariant.category))
         {
             error = $"类别不一致：{oldDefinition.upgradeId}（{oldDefinition.category}）→ {newVariant.upgradeId}（{newVariant.category}）";
@@ -227,9 +227,8 @@ public static class EquipmentLoadout
     private static bool SameSlotCategory(UpgradeCategory a, UpgradeCategory b)
     {
         if (a == b) return true;
-        bool aPassive = a == UpgradeCategory.AttackPassive || a == UpgradeCategory.TimedPassive;
-        bool bPassive = b == UpgradeCategory.AttackPassive || b == UpgradeCategory.TimedPassive;
-        return aPassive && bPassive;
+        return UpgradeCategoryRules.OccupiesPassiveSlot(a)
+            && UpgradeCategoryRules.OccupiesPassiveSlot(b);
     }
 
     /// <summary>
@@ -248,7 +247,7 @@ public static class EquipmentLoadout
             return entry != null ? entry.definition : null;
         }
 
-        if (category != UpgradeCategory.AttackPassive && category != UpgradeCategory.TimedPassive) return null;
+        if (!UpgradeCategoryRules.OccupiesPassiveSlot(category)) return null;
 
         var ps = PlayerState.Instance;
         if (ps == null) return null;

@@ -47,10 +47,12 @@ public partial class AttackSystem : MonoBehaviour
         if (cfg == null || columnIndex < 0 || columnManager == null || cfg.attackWavePrefab == null) return false;
         _lastStabColumn = columnIndex;
 
-        float finalDmg = GetFinalDamage(cfg) * GetAttackRangeDamagePenalty();
         // 打断标记必须在发起时固化：穿刺等伤害在特效回调里延迟结算。
         bool chargeInterrupt = InterruptsCavalryCharge(cfg);
         int effectiveRows = GetEffectiveRangeRows(cfg);
+        // 精密手镯（2026-11-26）：先取本次手势的目标数，再算伤害
+        List<Enemy> stabTargets = columnManager.GetEnemiesInRange(columnIndex, effectiveRows);
+        float finalDmg = GetFinalDamage(cfg, stabTargets.Count) * GetAttackRangeDamagePenalty();
         int visualRangeRows = effectiveRows;
         Enemy coveredBoss = columnManager.GetCombatBossCoveringColumn(columnIndex);
         if (coveredBoss != null)
@@ -150,10 +152,11 @@ public partial class AttackSystem : MonoBehaviour
         var cfg = GetConfig(AttackType.Slash);
         if (cfg == null || columnManager == null) return false;
 
-        float finalDmg = GetFinalDamage(cfg) * GetAttackRangeDamagePenalty();
         bool chargeInterrupt = InterruptsCavalryCharge(cfg);
         int effectiveRows = GetEffectiveRangeRows(cfg);
         List<Enemy> targets = columnManager.GetAllEnemiesInRange(effectiveRows);
+        // 精密手镯（2026-11-26）：按本次手势的目标数调整伤害
+        float finalDmg = GetFinalDamage(cfg, targets.Count) * GetAttackRangeDamagePenalty();
         Vector3 playerPos = playerState != null ? playerState.transform.position : transform.position;
         Vector3 wavePos = new Vector3(0, playerPos.y + cfg.slashSpawnYOffset, playerPos.z + cfg.slashSpawnZOffset);
         var hitTargets = new List<Enemy>();
@@ -262,10 +265,11 @@ public partial class AttackSystem : MonoBehaviour
         var cfg = GetConfig(AttackType.Pierce);
         if (cfg == null || columnIndex < 0 || columnManager == null) return false;
 
-        float finalDmg = GetFinalDamage(cfg) * GetAttackRangeDamagePenalty();
         bool chargeInterrupt = InterruptsCavalryCharge(cfg);
         int effectiveRows = GetEffectiveRangeRows(cfg);
         List<Enemy> targets = columnManager.GetEnemiesInRange(columnIndex, effectiveRows);
+        // 精密手镯（2026-11-26）：按本次手势的目标数调整伤害
+        float finalDmg = GetFinalDamage(cfg, targets.Count) * GetAttackRangeDamagePenalty();
         if (!TryGetPierceVisualPath(columnIndex, out Vector3 releasePosition,
                 out Vector3 visualEndPosition, out _))
             return false;
@@ -323,10 +327,11 @@ public partial class AttackSystem : MonoBehaviour
         var cfg = GetConfig(AttackType.Sweep);
         if (cfg == null || columnManager == null) return false;
 
-        float finalDmg = GetFinalDamage(cfg) * GetAttackRangeDamagePenalty();
         bool chargeInterrupt = InterruptsCavalryCharge(cfg);
         int effectiveRows = GetEffectiveRangeRows(cfg);
         List<Enemy> targets = columnManager.GetAllEnemiesInRange(effectiveRows);
+        // 精密手镯（2026-11-26）：按本次手势的目标数调整伤害
+        float finalDmg = GetFinalDamage(cfg, targets.Count) * GetAttackRangeDamagePenalty();
         if (targets.Count > 0)
         {
             Vector3 wavePos = GetWavePosition(targets, -1);
@@ -387,9 +392,10 @@ public partial class AttackSystem : MonoBehaviour
         var cfg = GetConfig(AttackType.Launch);
         if (cfg == null || columnManager == null) return false;
 
-        float finalDmg = GetFinalDamage(cfg);
         bool chargeInterrupt = InterruptsCavalryCharge(cfg);
         List<Enemy> targets = columnManager.GetAllEnemiesInRange(cfg.rangeRows);
+        // 精密手镯（2026-11-26）：按本次手势的目标数调整伤害
+        float finalDmg = GetFinalDamage(cfg, targets.Count);
         Vector3 playerLaunchPos = playerState != null ? playerState.transform.position : transform.position;
         // 连段收尾：先铺一层 slash 的扫掠表现（只做观感，不参与判定）
         if (cfg.launchSweepMode) PlaySweepPresentation(cfg, playerLaunchPos);

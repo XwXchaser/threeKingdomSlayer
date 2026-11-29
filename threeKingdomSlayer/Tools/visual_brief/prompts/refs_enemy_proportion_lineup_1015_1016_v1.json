@@ -1,0 +1,25 @@
+{
+  "version": "enemy_proportion_lineup_1015_1016_v1",
+  "handoff": "Locus/knowledge/plan/enemy-idle-art-handoff-20261129.md §4.1 / §4.2 / §4.3 / §4.4",
+  "note": "六人组图：以已验收的 1014 v3 六人组图为唯一构图/画风/家族比例基底，重排为 1011 / 1012 / 1015 / 1021 / 1014 / 1016；1012 与 1014 身份图只提供各自身份，不改写全组画风；1015 与 1016 由文字 brief 首次建立。不可裁切成生产 Sprite。",
+  "references": [
+    {
+      "order": 1,
+      "path": "Enemy1014ArtSource/03_Lineup/enemy_proportion_lineup_1014_v3.png",
+      "role": "image 1: 已验收六人组图 v3 —— 唯一主基底：横向六人同排、严格正面、共同脚线、间距、短壮家族比例、中性灰背景、整体渲染语言；按新名单重排人物，不保留 1013/1051",
+      "expected_sha256_prefix": "31eaaa6d9795f0f0"
+    },
+    {
+      "order": 2,
+      "path": "Enemy1012ArtSource/02_IdentityImages/input_identity_v12_bandit_idle_v6_1024.png",
+      "role": "image 2: 1012 山贼刀兵 —— 只提供脸 / 汉末粗布皮革 / 有限护具 / 绑腿 / 持剑民兵身份；不覆盖图1的体型、构图与画风",
+      "expected_sha256_prefix": "a7d6ee5de716cf24"
+    },
+    {
+      "order": 3,
+      "path": "Enemy1014ArtSource/02_IdentityImages/1014_v3_lineup_greenscreen_1024.png",
+      "role": "image 3: 1014 投壶民兵 —— 只提供露脸 / 粗布 / 手持小陶壶的身份方向，以及与 1016 背负火药罐的区分；非部署 Sprite，不作整体画风基底",
+      "expected_sha256_prefix": "d56da937e3c063cf"
+    }
+  ]
+}

@@ -15,15 +15,19 @@ MonoBehaviour:
   category: 0
   upgradeId: max_health
   displayName: "\u56FA\u672C"
-  descriptionTemplate: "\u751F\u547D\u4E0A\u9650\u63D0\u5347 {1}"
+  descriptionTemplate: "\u751F\u547D\u4E0A\u9650 +{1}"
   extraDescriptionTemplate: 
   levelFeatureDescriptions: []
   rarity: 0
   maxLevel: 10
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
   effectType: max_health
   statId: max_health
+  attributeCategory: 2
   numericLevels:
   - floatValue: 0
     intValue: 20

@@ -115,8 +115,7 @@ public sealed class UpgradePoolSampler
                 if (currentLevel >= GetEffectiveMaxLevel(wu.upgrade)) continue;
                 // ★ **只有机制型被动占被动槽**（2026-11-16）：数值类（属性）不占槽
                 //   ⇒ 被动槽满了也不会把“数值升级”从池里排掉（否则玩家拿满 2 个数值就再也拿不到升级）。
-                bool occupiesPassiveSlot = wu.upgrade.category == UpgradeCategory.AttackPassive
-                                      || wu.upgrade.category == UpgradeCategory.TimedPassive;
+                bool occupiesPassiveSlot = UpgradeCategoryRules.OccupiesPassiveSlot(wu.upgrade.category);
                 if (currentLevel == 0 && occupiesPassiveSlot && IsPassiveCapReached()) continue;
             }
 
@@ -168,10 +167,9 @@ public sealed class UpgradePoolSampler
             int currentLevel = GetLevel(wu.upgrade);
             if (currentLevel >= GetEffectiveMaxLevel(wu.upgrade)) continue;
             // 被动槽已满 → 不再给新的**占被动槽**的饰品（已持有的同款可以继续升，不占新槽）
-            // ⚠ 只有 AttackPassive / TimedPassive 占槽；机制条目（地刺 / 击退波 / 聚拢波 / 反伤）
-            //   不占槽，**不受被动槽已满的过滤**（2026-11-19）。
-            bool occupiesPassiveSlot = wu.upgrade.category == UpgradeCategory.AttackPassive
-                                  || wu.upgrade.category == UpgradeCategory.TimedPassive;
+            // ⚠ 占槽判定统一走 UpgradeCategoryRules（AttackPassive / TimedPassive / Accessory）；
+            //   机制条目（地刺 / 击退波 / 聚拢波 / 反伤）不占槽，**不受被动槽已满的过滤**。
+            bool occupiesPassiveSlot = UpgradeCategoryRules.OccupiesPassiveSlot(wu.upgrade.category);
             if (currentLevel == 0 && occupiesPassiveSlot && IsPassiveCapReached()) continue;
             result.Add(new Candidate { upgrade = wu.upgrade, weight = Mathf.Max(1, wu.weight), rarity = rarity });
         }

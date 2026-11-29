@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d03b395c4f7adfa48ab9f00ab363a9db, type: 3}
+  m_Name: Accessory_ShredCharm
+  m_EditorClassIdentifier: 
+  category: 6
+  upgradeId: accessory_shred_charm
+  displayName: "\u5D4C\u4F24\u62A4\u7B26"
+  descriptionTemplate: "\u654C\u4EBA\u6BCF\u6B21\u53D7\u5230\u4F24\u5BB3\u540E\u51CF\u4F24
+    -{0}%\uFF0C\u6700\u591A -{1}%"
+  extraDescriptionTemplate: 
+  levelFeatureDescriptions: []
+  rarity: 0
+  maxLevel: 3
+  defaultLevelCap: 0
+  quality: 1
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
+  effectType: accessory_shred
+  statId: 
+  attributeCategory: 0
+  numericLevels: []
+  floatValue: 0
+  intValue: 0
+  secondaryIntValue: 0
+  stringValue: 
+  baseAttackConfig: {fileID: 0}
+  icon: {fileID: 21300000, guid: 15d83bcc4ffe8ed4cb7a0de83b155436, type: 3}
+  phantomLevels: []
+  timedAoeLevels: []
+  timedArrowLevels: []
+  returnWaveLevels: []
+  chainBounceLevels: []
+  cycloneLevels: []
+  arrowVolleyLevels: []
+  reflectShieldLevels: []
+  chargeShockwaveLevels: []
+  chargeAttackShockwaveLevels: []
+  waveLevels: []
+  chargeHitShockwaveLevels: []
+  diseaseLevels: []
+  axeSmashLevels: []
+  chainPullLevels: []
+  triggerParam: 0
+  phantomSteps: []
+  useCount: 1
+  gestureId: 
+  cycloneItemConfig:
+    durationSeconds: 0
+    intervalSeconds: 0
+    cooldownSeconds: 0
+    rowCount: 0
+    initialDamage: 0
+    landingDamagePercent: 0
+  prerequisites: []
+  requiredTalentIds: []
+  accessoryLevels:
+  - attackPowerPercent: 0
+    fullHealthAttackPowerPercent: 0
+    berserkPerMissingPercent: 0
+    berserkAttackPowerPercent: 0
+    berserkAttackSpeedPercent: 0
+    berserkMaxMissingPercent: 0
+    maxHealthPercent: 0
+    cooldownReduction: 0
+    expPercent: 0
+    dotPercent: 0
+    shredPerHitPercent: 0.02
+    shredCapPercent: 0.2
+    convertPerMaxHealth: 0
+    convertAttackGain: 0
+    reviveCharges: 0
+    reviveHealPercent: 0
+    singleTargetBonusPercent: 0
+    onHitCooldownSeconds: 0
+    burnPercentOfHit: 0
+    burnDurationSeconds: 0
+  - attackPowerPercent: 0
+    fullHealthAttackPowerPercent: 0
+    berserkPerMissingPercent: 0
+    berserkAttackPowerPercent: 0
+    berserkAttackSpeedPercent: 0
+    berserkMaxMissingPercent: 0
+    maxHealthPercent: 0
+    cooldownReduction: 0
+    expPercent: 0
+    dotPercent: 0
+    shredPerHitPercent: 0.03
+    shredCapPercent: 0.25
+    convertPerMaxHealth: 0
+    convertAttackGain: 0
+    reviveCharges: 0
+    reviveHealPercent: 0
+    singleTargetBonusPercent: 0
+    onHitCooldownSeconds: 0
+    burnPercentOfHit: 0
+    burnDurationSeconds: 0
+  - attackPowerPercent: 0
+    fullHealthAttackPowerPercent: 0
+    berserkPerMissingPercent: 0
+    berserkAttackPowerPercent: 0
+    berserkAttackSpeedPercent: 0
+    berserkMaxMissingPercent: 0
+    maxHealthPercent: 0
+    cooldownReduction: 0
+    expPercent: 0
+    dotPercent: 0
+    shredPerHitPercent: 0.04
+    shredCapPercent: 0.3
+    convertPerMaxHealth: 0
+    convertAttackGain: 0
+    reviveCharges: 0
+    reviveHealPercent: 0
+    singleTargetBonusPercent: 0
+    onHitCooldownSeconds: 0
+    burnPercentOfHit: 0
+    burnDurationSeconds: 0

@@ -23,6 +23,9 @@ public interface IUpgradeStatSink
     /// <summary>累加经验倍率。</summary>
     void AddExpMultiplier(float value);
 
+    /// <summary>累加幸运（小数，0.1 = +10%）；影响升级/装备的品质权重。</summary>
+    void AddLuck(float value);
+
     /// <summary>累加道具掉落率加成。</summary>
     void AddItemDropRateBonus(float value);
 
@@ -59,7 +62,11 @@ public interface IUpgradeStatSink
     /// <summary>累加生命上限（传入的是**绝对值**，30 = +30 生命上限）。</summary>
     void AddMaxHealthBonus(float value);
 
-    /// <summary>累加攻击力（传入的是**固定值**，10 = 所有招式伤害 +10，再乘倍率层）。</summary>
+    /// <summary>
+    /// 累加**武器攻击力定值**（10 = 攻击力 +10）。
+    /// 攻击力是武器总倍率（基准 100，2026-11-26 模型 B）：
+    /// 武器伤害 = 招式基础 × (100 + 定值) / 100；只作用于武器，被动 / 道具不吃。
+    /// </summary>
     void AddAttackPowerBonus(float value);
 
     /// <summary>累加常驻减伤（传入的是小数，0.1 = 减伤 10%）。</summary>

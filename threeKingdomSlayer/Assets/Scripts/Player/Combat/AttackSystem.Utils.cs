@@ -58,11 +58,13 @@ public partial class AttackSystem : MonoBehaviour
         return table[Mathf.Clamp(_currentChargeLevel - 1, 0, table.Count - 1)];
     }
 
-    private float GetFinalDamage(AttackSkillConfig cfg)
+    private float GetFinalDamage(AttackSkillConfig cfg, int targetCount = 0)
     {
         if (cfg == null) return 0f;
-        // 统一伤害出口：固定值加成 → 加法百分比 → 乘区 → 转化器（见 UpgradeEffectManager.ComputeDamage）
-        if (UpgradeEffectManager.Instance != null) return UpgradeEffectManager.Instance.ComputeDamage(cfg.damage);
+        // **武器**伤害统一出口：招式基础 × 攻击力/100 → 伤害% → 乘区 → 精密手镯
+        // （被动 / 道具走 ComputeDamage，不吃攻击力，也不吃精密）
+        if (UpgradeEffectManager.Instance != null)
+            return UpgradeEffectManager.Instance.ComputeWeaponDamage(cfg.damage, targetCount);
         return cfg.damage;
     }
 

@@ -12,7 +12,7 @@ v2 相对 v1 的两处改动（依据 plan/session-handoff-20261114.md §7.7 + �
 接口：POST https://api.muskapis.com/v1/images/edits（multipart，**六张 image[]**，顺序固定）
 模型：gpt-image-2.6-sunburst（发起前用 GET /v1/models 核对）
   ⚠ 若返回 503 upstream_unavailable（上游抖动，非内容拦截）→ 等 60~120s 重试一次
-参数：size=1536x1024 / quality=max / input_fidelity=high / output_format=png / n=1 / 不传 background
+参数：size=1536x1024 / quality=max / 不发 input_fidelity / output_format=png / n=1 / 不传 background
 纪律：最多提交一次，不自动重试，不覆盖已有产物；400 不计费，可改措辞再试但不得降级输入图
 
 用法
@@ -47,7 +47,7 @@ MODELS_ENDPOINT = "https://api.muskapis.com/v1/models"
 MODEL = "gpt-image-2.6-sunburst"
 SIZE = "1536x1024"
 QUALITY = "max"
-INPUT_FIDELITY = "high"
+INPUT_FIDELITY = None  # 不发该字段；max+high 同发稳定 502（见 memory/gpt-image-workflow-check-20261022.md）
 TIMEOUT = 900
 
 
@@ -78,6 +78,8 @@ def build_multipart(fields, files):
     boundary = "----locus%s" % uuid.uuid4().hex
     out = bytearray()
     for k, v in fields.items():
+        if v is None:
+            continue
         out += ("--%s\r\n" % boundary).encode()
         out += ('Content-Disposition: form-data; name="%s"\r\n\r\n' % k).encode()
         out += (v + "\r\n").encode()

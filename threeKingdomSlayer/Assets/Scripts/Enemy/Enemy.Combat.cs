@@ -22,6 +22,13 @@ public partial class Enemy : MonoBehaviour
     #region 伤害系统
 
     /// <summary>
+    /// 嵌伤护符（2026-11-26）：本敌人当前被削掉的减伤（小数）。
+    /// 每次受到**直接伤害**累加一段，上限由饰品 cap 控制；回池时清零。
+    /// DoT / 无视减伤的伤害不计数，也不受益。
+    /// </summary>
+    [System.NonSerialized] public float shreddedDamageReduction;
+
+    /// <summary>
     /// 受到伤害
     /// </summary>
     public void TakeDamage(float damage, DamageType damageType = DamageType.Stab, Color? damageNumberColor = null, bool canInterruptCFrame = false, bool isParryInterrupt = false, bool countsForCombo = true, bool canInterruptAttack = true, bool triggerHitAnimation = true, bool ignoreDamageModifiers = false, HitFeedbackSource feedbackSource = HitFeedbackSource.BasicAttack, HitFeedbackStrength? feedbackStrength = null, Vector3? impactPosition = null, Vector3 impactDirection = default, bool diseaseStabHit = false, bool interruptsCavalryCharge = false, HitReactionDirection hitReactionDirection = HitReactionDirection.None, bool suppressHitReactionAnimation = false, bool isHeavyAttack = false, float poiseDamage = 0f, float parryPoiseDamage = 0f, bool ignoreShieldBlock = false)
@@ -163,6 +170,10 @@ public partial class Enemy : MonoBehaviour
         DebugLog.Info($"[Enemy] TakeDamage: {DebugTag}, col={columnIndex}, raw={damage:F1}, mult={multiplier:F2}, final={finalDamage:F1}, hp={currentHealth:F1}→{currentHealth - finalDamage:F1}");
 
         currentHealth -= finalDamage;
+
+        // 嵌伤：直接命中才累加（DoT / 无视减伤的伤害不计数）
+        if (!ignoreDamageModifiers && feedbackSource != HitFeedbackSource.Dot && finalDamage > 0f)
+            AccumulateDamageReductionShred();
 
         // ★ **带来源的受击事件**（督战单位 1013 用它判定「号令能不能被打断」）
         //   · 发在**扣血之后**：伤害真的落下了才通知；
@@ -506,10 +517,25 @@ public partial class Enemy : MonoBehaviour
         }
 
         // 盾兵持盾时减伤；被击飞进入胆怯形态后失去该减伤。
-        if (!IsCoward && normalFormDamageReductionPercent > 0f)
-            multiplier *= 1f - Mathf.Clamp01(normalFormDamageReductionPercent);
+        // 嵌伤护符（2026-11-26）：减伤可被逐次削减；削到负值 = 受伤增加，下限由饰品 cap 控制。
+        if (!IsCoward)
+        {
+            float reduction = Mathf.Clamp(normalFormDamageReductionPercent - shreddedDamageReduction, -1f, 1f);
+            if (reduction != 0f)
+                multiplier *= 1f - reduction;
+        }
 
         return multiplier;
+    }
+
+    /// <summary>嵌伤：累加本敌人的减伤削减（上限 = 饰品 cap）。</summary>
+    private void AccumulateDamageReductionShred()
+    {
+        float perHit = AccessoryEffectRuntime.ShredPerHitPercent;
+        if (perHit <= 0f) return;
+        float cap = AccessoryEffectRuntime.ShredCapPercent;
+        if (cap <= 0f) return;
+        shreddedDamageReduction = Mathf.Min(cap, shreddedDamageReduction + perHit);
     }
 
     /// <summary>

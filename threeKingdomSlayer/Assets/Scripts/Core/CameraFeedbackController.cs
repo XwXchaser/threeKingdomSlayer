@@ -52,8 +52,47 @@ public sealed class CameraFeedbackController : MonoBehaviour
              "但设计要求是「**敌人自己震**」（受击缩放/闪白），镜头只给重击/格挡这类关键帧。")]
     [SerializeField] private bool heavyOnlyCameraShake = true;
 
+    // ── 破防镜头后退（dolly）────────────────────────────────────────
+    //   用户口径（2026-11-17）：破防时相机**后退**，按破防后的回复时间归位；
+    //   位移与归位都必须走曲线，不能线性。
+    //   ★ 为什么不是「另起一条 tween 动 transform」：震动 tween 每帧把 transform
+    //     写回 `_baseLocalPosition` ⇒ 破防后只要再来一次格挡/受伤震屏，相机就会被拽回原机位。
+    //     ⇒ 这里把相机位姿收敛成**唯一合成点**（LateUpdate）：基准机位 + 后退 + 震动。
+    [Header("破防镜头后退（dolly）")]
+    [Tooltip("破防时相机后退的距离（世界单位）。0 = 关闭。")]
+    [SerializeField] private float guardBreakDollyDistance = 2f;
+    [Tooltip("后退（受冲击）时长。曲线固定 OutQuint：起步最猛、迅速失速 ⇒ 读成「被顶开」而不是「被推走」。")]
+    [SerializeField] private float guardBreakDollyOutSeconds = 0.16f;
+    [Tooltip("**停住时长**（2026-11-17 用户定：先突然后退 → 停一段 → 再开始回位）。\n" +
+             "停在最后退位不动，让「被打退」这一下被看见；剩余时间全部留给回位。")]
+    [SerializeField] private float guardBreakDollyHoldSeconds = 1f;
+    [Tooltip("归位兜底时长（只在调用方没给「总回复时长」时使用）。")]
+    [SerializeField] private float guardBreakDollyReturnSeconds = 1.34f;
+    [Tooltip("true = 沿相机视线后退（纯 dolly：画面中心不动，只有整体缩小）。\n" +
+             "false = 沿世界 -Z 后退（Inspector 里就是 Z-2，但因为相机俯 18°，画面中心会略微下移）。")]
+    [SerializeField] private bool guardBreakDollyAlongViewAxis = true;
+
+    // ── 普通格挡的轻微后退（2026-11-17）────────────────────────────
+    //   用户口径：平时防御受击也要退一点，且**与当次扣除的防御值正相关**。
+    //   幅度参考：敌人深度（z≈9）1 单位 dolly ≈ 缩小 5.1%，前景枪 ≈ 12.8%；
+    //   ⇒ 0.3 单位 = 敌人 1.5%、枪 3.8%：读得出“退了一点”，不会像换机位。
+    [Header("格挡镜头后退（每次挡下都轻微后退）")]
+    [Tooltip("命中重量 0（几乎无伤）时的后退距离（世界单位）。")]
+    [SerializeField] private float blockDollyMinDistance = 0.06f;
+    [Tooltip("命中重量 ≥ 1（标准兵一次命中 / 骑兵冲锋）时的后退距离（世界单位）。")]
+    [SerializeField] private float blockDollyMaxDistance = 0.3f;
+    [Tooltip("后退时长（OutQuad）。格挡是高频事件 ⇒ 必须短。")]
+    [SerializeField] private float blockDollyOutSeconds = 0.06f;
+    [Tooltip("归位时长（InOutSine）。")]
+    [SerializeField] private float blockDollyReturnSeconds = 0.2f;
+
     private Sequence _feedbackSequence;
     private Sequence _fovTween;
+    private Tween _dollyTween;
+    private bool _breakDollyActive;            // 破防后退进行中：格挡的小后退不许抢通道
+    private float _dollyBackDistance;          // 当前后退量（世界单位；0 = 在设计机位）
+    private Vector3 _shakeOffset;              // 震动位移（相对当前基准机位）
+    private Vector3 _shakeEuler;               // 震动旋转偏移（欧拉角，相对基准朝向）
     private float _lastRequestTime = -10f;
     private HitFeedbackStrength _activeStrength = HitFeedbackStrength.None;
     private Vector3 _baseLocalPosition;
@@ -72,6 +111,35 @@ public sealed class CameraFeedbackController : MonoBehaviour
         _baseLocalRotation = transform.localRotation;
     }
 
+    /// <summary>
+    /// 相机位姿的**唯一写入点**：基准机位 + 破防后退 + 震动。
+    /// 放在 LateUpdate（晚于 DOTween 的 Normal 更新）⇒ 两种效果天然叠加，互不覆盖。
+    /// </summary>
+    private void LateUpdate()
+    {
+        transform.localPosition = _baseLocalPosition + DollyOffset + _shakeOffset;
+        transform.localRotation = _baseLocalRotation * Quaternion.Euler(_shakeEuler);
+        UpdateBackgroundFollow();
+    }
+
+    /// <summary>破防后退的世界位移（沿视线或世界 -Z，取决于配置）。</summary>
+    private Vector3 DollyOffset =>
+        (guardBreakDollyAlongViewAxis ? _baseLocalRotation * Vector3.back : Vector3.back) * _dollyBackDistance;
+
+    private void OnDisable()
+    {
+        // 组件被关掉时别把相机留在偏离位（历史上该组件被误关过，落盘与启用状态都要看场景）
+        _dollyTween?.Kill(false);
+        _dollyTween = null;
+        _dollyBackDistance = 0f;
+        _breakDollyActive = false;
+        _shakeOffset = Vector3.zero;
+        _shakeEuler = Vector3.zero;
+        transform.localPosition = _baseLocalPosition;
+        transform.localRotation = _baseLocalRotation;
+        UpdateBackgroundFollow();
+    }
+
     private void OnDestroy()
     {
         if (Instance == this)
@@ -81,6 +149,10 @@ public sealed class CameraFeedbackController : MonoBehaviour
         if (_feedbackSequence != null && _feedbackSequence.IsActive())
             _feedbackSequence.Kill(false);
         _feedbackSequence = null;
+        _dollyTween?.Kill(false);
+        _dollyTween = null;
+        _dollyBackDistance = 0f;
+        _breakDollyActive = false;
         // 背景跟随用的是全局着色器参数 ⇒ 组件销毁时必须清零，否则背景会永远偏着。
         Shader.SetGlobalVector(ScreenShakeId, Vector4.zero);
     }
@@ -137,9 +209,9 @@ public sealed class CameraFeedbackController : MonoBehaviour
     /// ⇒ 整帧一起抖 ⇒ 读成「镜头被顶了一下」。
     /// （只在相机偏离基准位时非零 ⇒ 推进/转向时远景仍然「固定或弱视差」）
     ///
-    /// ⚠ **不放在 LateUpdate 里**：本组件在 Battle 场景里是 **enabled=false**（未落盘的旧状态），
-    ///   组件的 Update/LateUpdate 根本不跑（旧版的背景补偿就是这么变成死代码的）。
-    ///   改为挂在**震动自己的 Tween** 的 OnUpdate 上 ⇒ DOTween 与组件 enabled 无关。
+    /// ⚠ **现在由 <see cref="LateUpdate"/> 调用**（2026-11-17 相机位姿收敛成唯一合成点之后）。
+    ///   ⇒ 前提不变：本组件必须在**场景里落盘且 enabled**（历史上它曾被误关，
+    ///   旧版的背景补偿因此变成死代码；改动相机时务必确认场景里的实例状态）。
     /// </summary>
     private void UpdateBackgroundFollow()
     {
@@ -189,8 +261,8 @@ public sealed class CameraFeedbackController : MonoBehaviour
     private void PlayFeedback(float duration, float intensity, Vector3 direction, float rotationScale)
     {
         _feedbackSequence?.Kill(false);
-        transform.localPosition = _baseLocalPosition;
-        transform.localRotation = _baseLocalRotation;
+        _shakeOffset = Vector3.zero;
+        _shakeEuler = Vector3.zero;
 
         // ⚠ 旧场景实例上没有这三个字段 ⇒ 值是 0 ⇒ 运行时兜底
         float scale = shakeIntensityScale > 0f ? shakeIntensityScale : 0.35f;
@@ -202,32 +274,29 @@ public sealed class CameraFeedbackController : MonoBehaviour
             : new Vector3(intensity * 0.35f * scale, -intensity * 0.2f * scale, 0f);
         // 镜头反馈是游戏内容：登记到暂停门，暂停时镜头不再抖
         _feedbackSequence = GameplayPause.Bind(DOTween.Sequence().SetTarget(transform).SetUpdate(UpdateType.Normal, true));
-        _feedbackSequence.Append(transform.DOLocalMove(_baseLocalPosition + offset, duration * 0.35f).SetEase(Ease.OutQuad));
-        _feedbackSequence.Append(transform.DOLocalMove(_baseLocalPosition, duration * 0.65f).SetEase(Ease.OutCubic));
+        // ★ 震动不再直接写 transform（会和破防后退抢同一个属性），只动**偏移量**；
+        //   由 LateUpdate 统一合成 ⇒ 后退与震动同时存在时两者都成立。
+        _feedbackSequence.Append(DOTween.To(() => _shakeOffset, v => _shakeOffset = v, offset, duration * 0.35f).SetEase(Ease.OutQuad));
+        _feedbackSequence.Append(DOTween.To(() => _shakeOffset, v => _shakeOffset = v, Vector3.zero, duration * 0.65f).SetEase(Ease.OutCubic));
         if (rotationScale > 0f)
         {
             // 旋转幅度：强度×度数/单位（默认 20 ⇒ 重击档 0.7°），抖动次数默认 4（一次「闷响」）
-            _feedbackSequence.Join(transform.DOShakeRotation(duration,
-                new Vector3(0f, 0f, intensity * rotPerUnit * rotationScale), vib, 90f, false).SetEase(Ease.OutQuad));
+            //   曲线与旧版 DOShakeRotation 同一套（Harmonic / randomness 90 / fadeOut=false）。
+            _feedbackSequence.Join(DOTween.Shake(() => _shakeEuler, v => _shakeEuler = v, duration,
+                new Vector3(0f, 0f, intensity * rotPerUnit * rotationScale), vib, 90f, false,
+                ShakeRandomnessMode.Harmonic).SetEase(Ease.OutQuad));
         }
-        // ★ 背景跟随挂在**震动自己的 Tween** 上（不能用 LateUpdate：本组件在 Battle 场景里是 enabled=false）
-        _feedbackSequence.OnUpdate(UpdateBackgroundFollow);
-        _feedbackSequence.OnComplete(() =>
-        {
-            transform.localPosition = _baseLocalPosition;
-            transform.localRotation = _baseLocalRotation;
-            UpdateBackgroundFollow();     // 归位 ⇒ 全局参数清零
-            _feedbackSequence = null;
-            _activeStrength = HitFeedbackStrength.None;
-        });
-        _feedbackSequence.OnKill(() =>
-        {
-            transform.localPosition = _baseLocalPosition;
-            transform.localRotation = _baseLocalRotation;
-            UpdateBackgroundFollow();     // 归位 ⇒ 全局参数清零
-            _feedbackSequence = null;
-            _activeStrength = HitFeedbackStrength.None;
-        });
+        _feedbackSequence.OnComplete(ClearFeedbackOffsets);
+        _feedbackSequence.OnKill(ClearFeedbackOffsets);
+    }
+
+    /// <summary>震动结束 / 被打断：把震动偏移归零（位置与朝向由 LateUpdate 重新合成）。</summary>
+    private void ClearFeedbackOffsets()
+    {
+        _shakeOffset = Vector3.zero;
+        _shakeEuler = Vector3.zero;
+        _feedbackSequence = null;
+        _activeStrength = HitFeedbackStrength.None;
     }
 
     /// <summary>
@@ -264,35 +333,21 @@ public sealed class CameraFeedbackController : MonoBehaviour
             : new Vector3(0f, -dist * 0.6f, 0f);
 
         _feedbackSequence?.Kill(false);
-        transform.localPosition = _baseLocalPosition;
-        transform.localRotation = _baseLocalRotation;
+        _shakeOffset = Vector3.zero;
+        _shakeEuler = Vector3.zero;
 
         _feedbackSequence = GameplayPause.Bind(DOTween.Sequence().SetTarget(transform).SetUpdate(UpdateType.Normal, true));
         // 单次快推 → 慢回：读成“被顶开一下”，而不是持续抖
-        _feedbackSequence.Append(transform.DOLocalMove(_baseLocalPosition + offset, dur * 0.22f).SetEase(Ease.OutQuad));
-        _feedbackSequence.Append(transform.DOLocalMove(_baseLocalPosition, dur * 0.78f).SetEase(Ease.OutCubic));
+        _feedbackSequence.Append(DOTween.To(() => _shakeOffset, v => _shakeOffset = v, offset, dur * 0.22f).SetEase(Ease.OutQuad));
+        _feedbackSequence.Append(DOTween.To(() => _shakeOffset, v => _shakeOffset = v, Vector3.zero, dur * 0.78f).SetEase(Ease.OutCubic));
         if (rotDeg > 0f)
         {
             // vibrato = 1 ⇒ 只摇一次（低频）；幅度极小 ⇒ 不读成地震
-            _feedbackSequence.Join(transform.DOShakeRotation(dur, new Vector3(0f, 0f, rotDeg), 1, 90f, false).SetEase(Ease.OutQuad));
+            _feedbackSequence.Join(DOTween.Shake(() => _shakeEuler, v => _shakeEuler = v, dur,
+                new Vector3(0f, 0f, rotDeg), 1, 90f, false, ShakeRandomnessMode.Harmonic).SetEase(Ease.OutQuad));
         }
-        _feedbackSequence.OnUpdate(UpdateBackgroundFollow);
-        _feedbackSequence.OnComplete(() =>
-        {
-            transform.localPosition = _baseLocalPosition;
-            transform.localRotation = _baseLocalRotation;
-            UpdateBackgroundFollow();
-            _feedbackSequence = null;
-            _activeStrength = HitFeedbackStrength.None;
-        });
-        _feedbackSequence.OnKill(() =>
-        {
-            transform.localPosition = _baseLocalPosition;
-            transform.localRotation = _baseLocalRotation;
-            UpdateBackgroundFollow();
-            _feedbackSequence = null;
-            _activeStrength = HitFeedbackStrength.None;
-        });
+        _feedbackSequence.OnComplete(ClearFeedbackOffsets);
+        _feedbackSequence.OnKill(ClearFeedbackOffsets);
     }
 
     /// 破防的**镜头推近**（REQ-006 · ⑤层）：FOV 脉冲（推近再回），**不是抖**。
@@ -331,12 +386,112 @@ public sealed class CameraFeedbackController : MonoBehaviour
         _fovTween.OnKill(() => { cam.fieldOfView = baseFov; _fovTween = null; });
     }
 
+    // ── 破防后退 API ──────────────────────────────────────────────
+
+    /// <summary>
+    /// **破防：相机后退（受冲击）→ 停住 → 按防御锁归位（缓慢）**。
+    ///
+    /// 三段锁死节奏（用户 2026-11-17 定：「先突然后退，停一段时间，然后开始回位」）：
+    ///   ① 后退：<b>OutQuint</b>（0.16s）—— 起步速度 = 平均速度的 5 倍、终点速度为 0。
+    ///      物理直觉：相机被一记冲击**瞬间顶开**，然后“撞到行程尽头”停住；
+    ///      用 OutQuad/OutCubic 起手不够狠（读成“被慢慢推走”），线性则像“平移镜头”，都不像受击。
+    ///   ② 停住：<see cref="guardBreakDollyHoldSeconds"/>（1s）不动 —— 让“被打退”这一下留在画面上，
+    ///      否则紧接着就回位，会读成“碰了一下又弹回来”，没有“被顶开”的重量。
+    ///   ③ 归位：<b>InOutSine</b>（剩余时间）—— 两端速度都为 0 的 S 形（缓慢起、缓慢落）。
+    /// ⇒ 总时长 = <paramref name="recoverySeconds"/>（= 防御锁）：防御键亮起那一刻正好回到设计机位。
+    /// </summary>
+    public void RequestGuardBreakDolly(float recoverySeconds = -1f)
+    {
+        if (guardBreakDollyDistance <= 0f) return;
+        _dollyTween?.Kill(false);
+
+        float outDur = Mathf.Max(0.02f, guardBreakDollyOutSeconds);
+        float total = recoverySeconds > 0f
+            ? Mathf.Max(outDur + 0.10f, recoverySeconds)
+            : outDur + Mathf.Max(0f, guardBreakDollyHoldSeconds) + Mathf.Max(0.05f, guardBreakDollyReturnSeconds);
+        // 停住时长不能把回位时间吃干：至少留 0.1s 回位
+        float holdDur = Mathf.Clamp(guardBreakDollyHoldSeconds, 0f, Mathf.Max(0f, total - outDur - 0.1f));
+        float returnDur = Mathf.Max(0.1f, total - outDur - holdDur);
+
+        var seq = DOTween.Sequence();
+        seq.Append(DOTween.To(() => _dollyBackDistance, v => _dollyBackDistance = v,
+            guardBreakDollyDistance, outDur).SetEase(Ease.OutQuint));
+        seq.AppendInterval(holdDur);
+        seq.Append(DOTween.To(() => _dollyBackDistance, v => _dollyBackDistance = v,
+            0f, returnDur).SetEase(Ease.InOutSine));
+        _dollyTween = GameplayPause.Bind(seq);
+        _breakDollyActive = true;
+        seq.OnComplete(() => _breakDollyActive = false);
+        seq.OnKill(() => _breakDollyActive = false);
+    }
+
+    /// <summary>
+    /// **普通格挡：轻微后退**（2026-11-17 用户定：平时防御受击也要退一点）。
+    ///
+    /// 与破防后退共用同一个通道（<c>_dollyBackDistance</c>），但：
+    ///   · **破防期间一律不接**（<see cref="RequestGuardBreakDolly"/> 优先），否则会抢掉 2 单位的大后退；
+    ///   · 幅度按**本次命中重量**插值：<paramref name="hitWeight"/> = 本次破防贡献 / 参考值（1 = 一次标准兵命中）。
+    ///     挨得越重，退得越多（用户口径：与当次扣除的防御值正相关）。
+    ///   · 节奏比破防快得多（退 0.06s / 回 0.2s）：格挡是高频事件，拖长了会读成“镜头在一下一下地泵”。
+    /// </summary>
+    public void RequestGuardBlockDolly(float hitWeight)
+    {
+        if (blockDollyMaxDistance <= 0f) return;
+        if (_breakDollyActive) return;
+
+        float w = Mathf.Clamp01(hitWeight);
+        float dist = Mathf.Lerp(blockDollyMinDistance, blockDollyMaxDistance, w);
+        if (dist <= 0.0001f) return;
+
+        _dollyTween?.Kill(false);
+        float outDur = Mathf.Max(0.01f, blockDollyOutSeconds);
+        float returnDur = Mathf.Max(0.02f, blockDollyReturnSeconds);
+
+        var seq = DOTween.Sequence();
+        seq.Append(DOTween.To(() => _dollyBackDistance, v => _dollyBackDistance = v, dist, outDur)
+            .SetEase(Ease.OutQuad));
+        seq.Append(DOTween.To(() => _dollyBackDistance, v => _dollyBackDistance = v, 0f, returnDur)
+            .SetEase(Ease.InOutSine));
+        _dollyTween = GameplayPause.Bind(seq);
+    }
+
+    /// <summary>
+    /// **提前归位**（例如防御锁提前解除 / 外部强制收尾）；默认时序用 <see cref="RequestGuardBreakDolly"/> 已足够。
+    /// </summary>
+    public void ReleaseGuardBreakDolly(float recoverySeconds = -1f)
+    {
+        _dollyTween?.Kill(false);
+        _breakDollyActive = false;
+        float dur = recoverySeconds > 0f
+            ? Mathf.Max(0.05f, recoverySeconds - guardBreakDollyOutSeconds)
+            : Mathf.Max(0.05f, guardBreakDollyReturnSeconds);
+        if (_dollyBackDistance <= 0.0001f)
+        {
+            _dollyBackDistance = 0f;
+            _dollyTween = null;
+            return;
+        }
+        _dollyTween = GameplayPause.Bind(DOTween.To(() => _dollyBackDistance, v => _dollyBackDistance = v, 0f, dur)
+            .SetEase(Ease.InOutSine));
+    }
+
+    /// <summary>立即归位（场景重置 / 死亡 / 强制清理）。</summary>
+    public void ResetGuardBreakDolly()
+    {
+        _dollyTween?.Kill(false);
+        _dollyTween = null;
+        _dollyBackDistance = 0f;
+        _breakDollyActive = false;
+    }
+
     private void StopFeedback()
     {
         _feedbackSequence?.Kill(false);
         _feedbackSequence = null;
         _activeStrength = HitFeedbackStrength.None;
-        transform.localPosition = _baseLocalPosition;
+        _shakeOffset = Vector3.zero;
+        _shakeEuler = Vector3.zero;
+        transform.localPosition = _baseLocalPosition + DollyOffset;
         transform.localRotation = _baseLocalRotation;
     }
 }

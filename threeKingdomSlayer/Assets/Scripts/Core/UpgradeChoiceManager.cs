@@ -171,7 +171,7 @@ public class UpgradeChoiceManager : MonoBehaviour
         if (definition == null) return 0;
         if (definition.category == UpgradeCategory.ActiveSkill)
             return ActiveSkillInventory.Instance != null ? ActiveSkillInventory.Instance.GetLevel(definition.upgradeId) : 0;
-        return UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetUpgradeLevel(definition.upgradeId) : 0;
+        return UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetUpgradeLevel(definition) : 0;
     }
 
     private void Awake()

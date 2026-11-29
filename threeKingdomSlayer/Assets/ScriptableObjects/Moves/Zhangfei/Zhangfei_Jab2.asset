@@ -16,7 +16,7 @@ MonoBehaviour:
   attackType: 0
   damageType: 0
   hitReactionDirection: 3
-  damage: 35
+  damage: 30
   poiseDamage: 0
   interruptsCavalryCharge: 0
   columnMode: 0
@@ -76,6 +76,25 @@ MonoBehaviour:
   parryStanceTasselMaxBend: 14
   parryGuardRecoilDistance: 0.5
   parryGuardRecoilSeconds: 0.18
+  parryGuardRecoilTiltDegrees: -8
+  parryGuardRecoilDrop: 0.12
+  parryGuardHitDefendEnterSeconds: 0.08
+  parryStanceBreakSpinDegrees: 230
+  parryStanceBreakDrift: 0.8
+  parryStanceBreakSeconds: 2
+  parryStanceBreakWobbleDegrees: 3
+  parryGuardBlockHitStopSeconds: 0.033
+  parryGuardBreakHitStopSeconds: 0.033
+  parryGuardBreakSlowScale: 0.35
+  parryGuardBreakSlowSeconds: 0.95
+  parryGuardBreakEnemyFreezeSeconds: 0.12
+  parryGuardBreakEnemySlowScale: 0.25
+  parryGuardBreakEnemySlowSeconds: 1.1
+  parryGuardBreakWeaponFlashSeconds: 0.35
+  parryGuardBreakScreenFlashSeconds: 0.4
+  parryGuardBreakPushDegrees: 2
+  parryGuardBreakSoundPitch: 0.75
+  parryGuardBreakSoundVolume: 1.4
   launchFlickAngle: 90
   launchFlickDuration: 0.2
   launchWindupDuration: 0.1

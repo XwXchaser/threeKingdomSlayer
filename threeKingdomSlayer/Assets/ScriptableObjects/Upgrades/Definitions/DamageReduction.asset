@@ -15,15 +15,19 @@ MonoBehaviour:
   category: 0
   upgradeId: damage_reduction
   displayName: "\u94C1\u7532"
-  descriptionTemplate: "\u53D7\u5230\u4F24\u5BB3\u51CF\u5C11 {0}%"
+  descriptionTemplate: "\u9632\u5FA1 +{0}%"
   extraDescriptionTemplate: 
   levelFeatureDescriptions: []
   rarity: 0
   maxLevel: 10
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
   effectType: damage_reduction
   statId: damage_reduction
+  attributeCategory: 2
   numericLevels:
   - floatValue: 0.02
     intValue: 0

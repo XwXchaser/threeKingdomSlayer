@@ -64,7 +64,7 @@ public class UpgradeDefinition : ScriptableObject
     public bool unlockedByDefault = true;
 
     [Header("效果")]
-    [Tooltip("效果类型: damage_multiplier | attack_speed | stab_range_boost | sweep_range_boost | push_wave | convergence_wave | spike_trap | charge_damage_reduction | charge_reflect_shield | charge_shockwave | on_attack_trigger | on_kill_chance | unlock_attack | passive_phantom_weapon | passive_return_wave | passive_chain_bounce | passive_timed_aoe | passive_timed_arrow | passive_timed_cyclone | max_health | attack_power | damage_reduction | guard_break_threshold | crit_rate | crit_damage")]
+    [Tooltip("效果类型: damage_multiplier | attack_speed | stab_range_boost | sweep_range_boost | push_wave | convergence_wave | spike_trap | charge_damage_reduction | charge_reflect_shield | charge_shockwave | on_attack_trigger | on_kill_chance | unlock_attack | passive_phantom_weapon | passive_return_wave | passive_chain_bounce | passive_timed_aoe | passive_timed_arrow | passive_timed_cyclone | max_health | attack_power | damage_reduction | guard_break_threshold | crit_rate | crit_damage | luck | accessory_attack_percent")]
     public string effectType;
 
     [Header("角色属性（statId）")]
@@ -73,9 +73,13 @@ public class UpgradeDefinition : ScriptableObject
              "• **留空 = 机制 / 主动技能** ⇒ 进**装备池**（来源：精英敌人掉落）。\n" +
              "取值见 `UpgradeStatIds`（max_health / attack_power / damage_percent / attack_speed /\n" +
              "crit_rate / crit_damage / damage_reduction / guard_break_threshold / exp_bonus /\n" +
-             "cooldown_reduction / item_drop_rate / item_damage_bonus / charge_damage_reduction / attack_range）。\n" +
+             "cooldown_reduction / item_drop_rate / item_damage_bonus / charge_damage_reduction / attack_range / luck）。\n" +
              "⚠ 分类口径**写在资产上**，不要在代码里按 upgradeId 写名单。")]
     public string statId = "";
+    [Tooltip("**属性主分类**（2026-11-26）：攻击 / 生存 / 节奏 / 辅助。\n" +
+             "只对 statId 非空（属性）有意义；装备 / 道具保持 Unspecified。\n" +
+             "只是元数据：供编辑器总表、卡片分组、后续池规则读取，不参与数值计算。")]
+    public AttributeCategory attributeCategory = AttributeCategory.Unspecified;
 
     [Header("数值型 — 每级效果配置（effectType 匹配时使用，index 0 = Lv1）")]
     [Tooltip("按等级配置数值效果。index 0 = Lv1。每级数值独立填写，无需一致。")]
@@ -190,6 +194,17 @@ public class UpgradeDefinition : ScriptableObject
             intValue = this.intValue * level,
             secondaryIntValue = this.secondaryIntValue * level
         };
+    }
+
+    /// <summary>
+    /// **属性专用**的等级配置：超过现有行数时**重复最后一行**，不退回旧字段。
+    /// 属性不再有单卡次数上限（2026-11-26 用户口径），等级行不够时用它兑底，避免越界变成 0。
+    /// </summary>
+    public NumericLevelConfig GetNumericConfigClamped(int level)
+    {
+        if (numericLevels != null && numericLevels.Count > 0)
+            return numericLevels[Mathf.Clamp(level, 1, numericLevels.Count) - 1];
+        return GetNumericConfig(level);
     }
 
     /// <summary>
@@ -362,7 +377,8 @@ public enum UpgradeCategory
     AttackPassive, // 攻击计数被动：每 N 次攻击触发
     TimedPassive,  // 定时被动：每 N 秒触发
     ActiveSkill,   // V2 主动技能：永久占槽、可升级、使用后进入独立冷却
-    Manual         // 秘籍：局外永久解锁物（掉落拾取即生效，不占局内槽位、不走 ItemInventory）
+    Manual,        // 秘籍：局外永久解锁物（掉落拾取即生效，不占局内槽位、不走 ItemInventory）
+    Accessory      // 饰品（2026-11-26）：占被动槽、常驻生效、不周期触发（见 AccessoryDefinition）
 }
 
 public enum UpgradeRarity

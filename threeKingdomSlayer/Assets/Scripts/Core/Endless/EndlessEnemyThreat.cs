@@ -93,6 +93,8 @@ public static class EndlessEnemyThreat
         new Entry { enemyId = 1021, displayName = "盾卫",       threat = 2.6f, minCircle = 3, ranged = false, needsHeavy = true,  boss = false, score = 20 },
         new Entry { enemyId = 109,  displayName = "骑兵",       threat = 2.8f, minCircle = 3, ranged = false, needsHeavy = true,  boss = false, score = 25 },
         new Entry { enemyId = 1014, displayName = "投壶兵",     threat = 2.4f, minCircle = 4, ranged = true,  needsHeavy = false, boss = false, score = 20 },
+        // 藤甲兵（2026-11-29）：101 剑士系变体；分数/威胁为**占位**，正式值待用户填。
+        new Entry { enemyId = 1015, displayName = "藤甲兵",     threat = 2.2f, minCircle = 3, ranged = false, needsHeavy = true,  boss = false, score = 20 },
         new Entry { enemyId = 104,  displayName = "BOSS·两阶段", threat = 0f,  minCircle = 1, ranged = false, needsHeavy = true,  boss = true,  score = 300 },
         new Entry { enemyId = 108,  displayName = "BOSS·双阶段", threat = 0f,  minCircle = 3, ranged = false, needsHeavy = true,  boss = true,  score = 260 },
         new Entry { enemyId = 107,  displayName = "BOSS·单阶段", threat = 0f,  minCircle = 2, ranged = false, needsHeavy = true,  boss = true,  score = 220 },

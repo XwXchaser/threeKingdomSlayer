@@ -109,4 +109,6 @@ public sealed class RouteUpgradeSaveState
 {
     public string upgradeId;
     public int level;
+    /// <summary>防身护符（2026-11-26）：剩余复活次数；0 = 不适用 / 已用尽。</summary>
+    public int reviveChargesRemaining;
 }

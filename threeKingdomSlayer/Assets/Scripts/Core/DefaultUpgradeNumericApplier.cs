@@ -17,6 +17,7 @@ public sealed class DefaultUpgradeNumericApplier : IUpgradeNumericApplier
         "attack_speed",
         "move_speed",
         "exp_multiplier",
+        "luck",
         "item_drop_rate",
         "item_damage_bonus",
         "stab_range_boost",
@@ -61,6 +62,9 @@ public sealed class DefaultUpgradeNumericApplier : IUpgradeNumericApplier
                 break;
             case "exp_multiplier":
                 _sink.AddExpMultiplier(cfg.floatValue);
+                break;
+            case "luck":
+                _sink.AddLuck(cfg.floatValue);
                 break;
             case "item_drop_rate":
                 _sink.AddItemDropRateBonus(cfg.floatValue);

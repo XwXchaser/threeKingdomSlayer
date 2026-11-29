@@ -75,7 +75,8 @@ public sealed class EnemyStatusDisease : IStatusEffect
         if (_tickTimer <= 0f)
         {
             Debug.Log($"[RouteDiag] DiseaseTick frame={Time.frameCount} enemy={_owner.DebugTag} routeCombat=" + EnemyStatusDoTRules.DescribeRouteCombat());
-            int tickDmg = _damagePerTick * _layers;
+            // 持续伤害护符（2026-11-26）：每跳读取当前倍率（先算层数，再乘倍率）
+            int tickDmg = Mathf.RoundToInt(_damagePerTick * _layers * AccessoryEffectRuntime.DotMultiplier);
             float hpBefore = _owner.currentHealth;
             Debug.Log($"[Disease] Tick: {_owner.DebugTag} dmg={tickDmg} hpBefore={hpBefore:F1} remaining={_ticksRemaining} layers={_layers}");
             _owner.TakeDamage(tickDmg, DamageType.Pierce, new Color(0.72f, 0.28f, 0.9f),

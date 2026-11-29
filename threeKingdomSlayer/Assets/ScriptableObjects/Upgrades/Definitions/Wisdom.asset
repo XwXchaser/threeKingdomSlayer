@@ -22,8 +22,12 @@ MonoBehaviour:
   maxLevel: 5
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
   effectType: exp_multiplier
   statId: exp_bonus
+  attributeCategory: 3
   numericLevels:
   - floatValue: 0.08
     intValue: 0

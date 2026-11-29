@@ -22,8 +22,12 @@ MonoBehaviour:
   maxLevel: 2
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
   effectType: attack_range_boost
   statId: attack_range
+  attributeCategory: 1
   numericLevels:
   - floatValue: 0
     intValue: 1

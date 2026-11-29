@@ -1,0 +1,130 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8697f60c87200ab4ebfc938f297600d8, type: 3}
+  m_Name: Endless_N2_C2
+  m_EditorClassIdentifier: 
+  stageId: 2202
+  stageName: "\u65E0\u5C3D\xB7N2\xB7\u7B2C2\u5708"
+  waves:
+  - waveId: 0
+    isBossWave: 0
+    rows:
+    - enemyIds: 00000000f303000000000000f303000000000000
+    - enemyIds: 0000000000000000f403000000000000f4030000
+    - enemyIds: 0000000000000000f70300000000000000000000
+    - enemyIds: 00000000f303000000000000f303000000000000
+    - enemyIds: 00000000f403000000000000f403000000000000
+    - enemyIds: 0000000000000000000000000000000000000000
+    - enemyIds: 000000001b0400001b0400001b04000000000000
+    - enemyIds: 00000000f3030000000000000000000000000000
+    - enemyIds: 0000000000000000000000000000000000000000
+    - enemyIds: 00000000f4030000f4030000f403000000000000
+    - enemyIds: 00000000f3030000000000000000000000000000
+    - enemyIds: 0000000000000000f30300000000000000000000
+    healthMultiplier: 1
+    bossHealthMultiplier: 0
+    attackSpeedMultiplier: 1
+    damageMultiplier: 1
+    expMultiplier: 1
+    waveTintColor: {r: 1, g: 1, b: 1, a: 1}
+    enableDynamicRush: 0
+    rushMoveDelay: 0.2
+    rushMoveDelayMin: 0.02
+  - waveId: 0
+    isBossWave: 0
+    rows:
+    - enemyIds: 00000000fd03000000000000fd03000000000000
+    - enemyIds: 0000000000000000000000000000000000000000
+    - enemyIds: 00000000f4030000f4030000f403000000000000
+    - enemyIds: 00000000f303000000000000f303000000000000
+    - enemyIds: 00000000f403000000000000f403000000000000
+    - enemyIds: fd03000000000000f70300000000000000000000
+    - enemyIds: 0000000000000000f50300000000000000000000
+    - enemyIds: 000000001b0400001b0400001b04000000000000
+    - enemyIds: 00000000f303000000000000f303000000000000
+    - enemyIds: 00000000f4030000f4030000f403000000000000
+    healthMultiplier: 1
+    bossHealthMultiplier: 0
+    attackSpeedMultiplier: 1
+    damageMultiplier: 1
+    expMultiplier: 1
+    waveTintColor: {r: 1, g: 1, b: 1, a: 1}
+    enableDynamicRush: 0
+    rushMoveDelay: 0.2
+    rushMoveDelayMin: 0.02
+  - waveId: 0
+    isBossWave: 0
+    rows:
+    - enemyIds: 0000000000000000f30300000000000000000000
+    - enemyIds: 0000000000000000000000000000000000000000
+    - enemyIds: 000000001b0400001b0400001b04000000000000
+    - enemyIds: 0000000000000000000000000000000000000000
+    - enemyIds: f4030000f4030000f4030000f4030000f4030000
+    - enemyIds: 00000000f403000000000000f403000000000000
+    - enemyIds: f4030000f4030000f4030000f4030000f4030000
+    - enemyIds: 00000000f403000000000000f403000000000000
+    - enemyIds: 00000000f403000000000000f403000000000000
+    - enemyIds: f4030000f4030000f4030000f4030000f4030000
+    - enemyIds: 00000000f4030000f4030000f403000000000000
+    - enemyIds: 0000000000000000000000000000000000000000
+    - enemyIds: 00000000f303000000000000f303000000000000
+    healthMultiplier: 1
+    bossHealthMultiplier: 0
+    attackSpeedMultiplier: 1
+    damageMultiplier: 1
+    expMultiplier: 1
+    waveTintColor: {r: 1, g: 1, b: 1, a: 1}
+    enableDynamicRush: 0
+    rushMoveDelay: 0.2
+    rushMoveDelayMin: 0.02
+  - waveId: 0
+    isBossWave: 0
+    rows:
+    - enemyIds: fd03000000000000fd03000000000000fd030000
+    - enemyIds: 00000000f303000000000000f303000000000000
+    - enemyIds: 0000000000000000f40300000000000000000000
+    - enemyIds: 00000000f4030000f7030000f403000000000000
+    - enemyIds: 0000000000000000f50300000000000000000000
+    - enemyIds: 000000001b0400001b0400001b04000000000000
+    - enemyIds: fd03000000000000000000000000000000000000
+    - enemyIds: 00000000fd03000000000000fd03000000000000
+    - enemyIds: 00000000f303000000000000f303000000000000
+    - enemyIds: 00000000f4030000f4030000f403000000000000
+    - enemyIds: f7030000f303000000000000f303000000000000
+    - enemyIds: 0000000000000000fd0300000000000000000000
+    healthMultiplier: 1
+    bossHealthMultiplier: 0
+    attackSpeedMultiplier: 1
+    damageMultiplier: 1
+    expMultiplier: 1
+    waveTintColor: {r: 1, g: 1, b: 1, a: 1}
+    enableDynamicRush: 0
+    rushMoveDelay: 0.2
+    rushMoveDelayMin: 0.02
+  - waveId: 0
+    isBossWave: 1
+    rows:
+    - enemyIds: 00000000000000006b0000000000000000000000
+    healthMultiplier: 1
+    bossHealthMultiplier: 1
+    attackSpeedMultiplier: 1
+    damageMultiplier: 1
+    expMultiplier: 1
+    waveTintColor: {r: 1, g: 1, b: 1, a: 1}
+    enableDynamicRush: 0
+    rushMoveDelay: 0.2
+    rushMoveDelayMin: 0.02
+  killMilestones: []
+  clearCoinReward: 0
+  collisionDamage: 50
+  formationConfig: {fileID: 11400000, guid: f329fc350cf1b54439fcc603e63223ba, type: 2}
+  rushMoveDelay: 0.05

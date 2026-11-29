@@ -47,6 +47,8 @@ public sealed class EnemyStatusBurn : IStatusEffect
     public float GetProgress()
     {
         if (!IsActive) return 0f;
+        // 灼烧不退：没有“剩余时间”概念，状态条按满处理
+        if (_owner != null && _owner.burnNeverExpires) return 1f;
         return Mathf.Clamp01((_ticksRemaining - 1 + Mathf.Clamp01(_tickTimer / TickInterval)) / Mathf.Max(1f, _totalTicks));
     }
 
@@ -67,14 +69,27 @@ public sealed class EnemyStatusBurn : IStatusEffect
         if (_tickTimer <= 0f)
         {
             Debug.Log($"[RouteDiag] BurnTick frame={Time.frameCount} enemy={_owner.DebugTag} routeCombat=" + EnemyStatusDoTRules.DescribeRouteCombat());
-            _owner.TakeDamage(_damagePerTick, DamageType.Pierce, Color.red,
-                countsForCombo: false, canInterruptAttack: false, triggerHitAnimation: false, ignoreDamageModifiers: true,
-                feedbackSource: HitFeedbackSource.Dot, feedbackStrength: HitFeedbackStrength.None);
-            _ticksRemaining--;
+            // 持续伤害护符（2026-11-26）：每跳读取当前倍率，不是施加时快照
+            // 藤甲兵（2026-11-29）：火易伤在这里乘（灼烧走 ignoreDamageModifiers，通用增伤不生效）
+            float burnTaken = Mathf.Max(0f, _owner.burnDamageTakenMultiplier);
+            int tickDamage = Mathf.RoundToInt(_damagePerTick * AccessoryEffectRuntime.DotMultiplier * burnTaken);
+            if (tickDamage > 0)
+            {
+                _owner.TakeDamage(tickDamage, DamageType.Pierce, Color.red,
+                    countsForCombo: false, canInterruptAttack: false, triggerHitAnimation: false, ignoreDamageModifiers: true,
+                    feedbackSource: HitFeedbackSource.Dot, feedbackStrength: HitFeedbackStrength.None);
+            }
+
+            // 灼烧不退（藤甲兵）：跳数不归零，状态保持到敌人死亡
+            if (_owner.burnNeverExpires)
+                _ticksRemaining = Mathf.Max(1, _ticksRemaining);
+            else
+                _ticksRemaining--;
             _tickTimer += TickInterval;
         }
 
-        if (_owner.state == EnemyState.Dead || _ticksRemaining <= 0) Clear();
+        if (_owner.state == EnemyState.Dead) { Clear(); return; }
+        if (!_owner.burnNeverExpires && _ticksRemaining <= 0) Clear();
     }
 
     /// <summary>清空（敌人回池 / 状态结束时）。</summary>

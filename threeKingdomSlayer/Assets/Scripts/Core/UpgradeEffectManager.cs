@@ -38,9 +38,13 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
     private float _attackSpeedMultiplier = 1f;
     private float _moveSpeedMultiplier = 1f;
     private float _expMultiplier = 1f;
+    private float _luck;                    // 幸运（小数，0.1 = +10%）：品质权重加成
     private float _buffAttackSpeedBonus;
     private float _buffMoveSpeedBonus;
     private float _buffExpBonus;
+    private float _buffAttackSpeedMultiplier = 1f;
+    private float _buffMoveSpeedMultiplier = 1f;
+    private float _buffExpMultiplier = 1f;
     private float _itemDropRateBonus; // 道具掉落率加成（小数，0.1=+10%）
     private float _itemDamageBonus;   // 道具伤害加成（小数，0.15=+15%）
     private int _attackRangeBonus;
@@ -56,6 +60,7 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
 
     // ── 角色属性（2026-11-19 新增；statId 见 UpgradeStatIds）──
     private float _maxHealthBonus;          // 生命上限加成（绝对值）
+    private float _attackPowerFlat;         // 武器攻击力定值（锐意 / 霸王）：攻击力 = (100 + 定值) × (1 + 攻击力%)
     private float _damageReductionBonus;    // 常驻减伤（小数，0.1 = 减伤 10%）
     private float _guardBreakThresholdBonus;// 破防条加宽（绝对值）
     private float _critRate;                // 暴击率（小数）
@@ -69,6 +74,13 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
 
     // ── 已应用升级追踪 (upgradeId → level) ──
     private Dictionary<string, int> _appliedUpgrades = new Dictionary<string, int>();
+
+    /// <summary>
+    /// 属性变体 upgradeId → 属性种类 kindId（2026-11-26）。
+    /// 属性按 **kindId** 累计（一种属性一条记录），品质变体共用同一个计数；
+    /// 这个映射只用于 `GetUpgradeLevel(string)` 这类只拿得到 upgradeId 的旧调用。
+    /// </summary>
+    private readonly Dictionary<string, string> _attributeKindByUpgradeId = new Dictionary<string, string>();
 
     // ── 行为执行器注册表 (effectType → executor) ──
     private Dictionary<string, IEffectExecutor> _executors = new Dictionary<string, IEffectExecutor>();
@@ -175,10 +187,23 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
 
 
 
-    /// <summary>获取指定升级的当前等级（0=未获得）</summary>
+    /// <summary>获取指定升级的当前等级（0=未获得）。属性会自动解析到 kindId 计数。</summary>
     public int GetUpgradeLevel(string upgradeId)
     {
-        return _appliedUpgrades.TryGetValue(upgradeId, out int lv) ? lv : 0;
+        if (string.IsNullOrEmpty(upgradeId)) return 0;
+        if (_appliedUpgrades.TryGetValue(upgradeId, out int lv)) return lv;
+        if (_attributeKindByUpgradeId.TryGetValue(upgradeId, out string kind)
+            && _appliedUpgrades.TryGetValue(kind, out int kindLv))
+            return kindLv;
+        return 0;
+    }
+
+    /// <summary>获取指定升级的当前等级；属性按 kindId 累计（品质变体共用一条）。</summary>
+    public int GetUpgradeLevel(UpgradeDefinition def)
+    {
+        if (def == null) return 0;
+        string key = UpgradeRewardClassifier.IsAttribute(def) ? def.KindId : def.upgradeId;
+        return _appliedUpgrades.TryGetValue(key, out int lv) ? lv : 0;
     }
 
     /// <summary>当前已获得的被动技能数量（Numeric + AttackPassive + TimedPassive）</summary>
@@ -193,7 +218,7 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
     ///   （用户 2026-11-16 反馈：“玩家也获取不到数值提升”）
     ///
     /// ⇒ 修正口径（与“属性 / 装备分成两段”的设计一致）：
-    ///   · **数值类（Numeric）= 属性，不占槽**，只受自己的等级上限约束；
+    ///   · **数值类（Numeric）= 属性，不占槽**；2026-11-26 起**不再有单卡等级上限**，只受全局局内升级次数限制（待实现）；
     ///   · **机制型被动（AttackPassive / TimedPassive）占被动槽**；
     ///   · 主动技能有自己的槽（不计入这里）。
     /// </summary>
@@ -230,6 +255,10 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
     public int GetEffectiveMaxLevel(UpgradeDefinition def)
     {
         if (def == null) return 1;
+
+        // 属性不再有单卡次数上限（2026-11-26 用户口径）：只受全局局内升级次数限制。
+        // 放在最前，避免 maxLevel / 天赋软锁 / 行数夹取把属性挡掉。
+        if (UpgradeRewardClassifier.IsAttribute(def)) return int.MaxValue;
 
         int assetCap = Mathf.Max(1, def.maxLevel);
         int baseCap = def.defaultLevelCap > 0 ? def.defaultLevelCap : assetCap;
@@ -268,6 +297,40 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
         return _statLayers.Evaluate(StatAtk, baseDamage, ResolveStatSource);
     }
 
+    /// <summary>**武器攻击力基准值**：没有成长时武器伤害 = 招式基础。</summary>
+    public const float AttackPowerBase = 100f;
+
+    /// <summary>武器攻击力的**定值部分**（锐意 / 霸王手镯）。</summary>
+    public float GetAttackPowerFlat() => _attackPowerFlat;
+
+    /// <summary>
+    /// **武器攻击力** = (100 + 定值) × (1 + 饰品攻击力%)。
+    /// 只作用于武器伤害；被动 / 道具不读取（用户 2026-11-26 口径）。
+    /// </summary>
+    public float GetAttackPower()
+    {
+        return Mathf.Max(0f, (AttackPowerBase + _attackPowerFlat + AccessoryEffectRuntime.AttackPowerFlat)
+                            * (1f + AccessoryEffectRuntime.AttackPowerPercent));
+    }
+
+    /// <summary>
+    /// **武器伤害统一出口**：招式基础 × 攻击力 / 100，再走伤害%与乘区。
+    /// 被动 / 道具继续用 <see cref="ComputeDamage"/>（吃伤害%，但**不吃攻击力**）。
+    /// </summary>
+    public float ComputeWeaponDamage(float baseDamage)
+    {
+        return ComputeDamage(baseDamage) * GetAttackPower() / AttackPowerBase;
+    }
+
+    /// <summary>
+    /// 武器伤害 + 精密手镯（按本次手势实际伤害到的敌人数 N 调整）。
+    /// N=1 → ×(1+2X)；N≥2 → ×(1+X/N)；N=0 → 不乘。
+    /// </summary>
+    public float ComputeWeaponDamage(float baseDamage, int targetCount)
+    {
+        return ComputeWeaponDamage(baseDamage) * AccessoryEffectRuntime.PrecisionMultiplier(targetCount);
+    }
+
     /// <summary>固定值伤害加成（+20 攻击这种 flat，不吃百分比）。</summary>
     public void AddFlatDamageBonus(float amount) => _statLayers.AddFlat(StatAtk, amount);
 
@@ -291,9 +354,16 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
         }
         return 0f;
     }
-    public float GetAttackSpeedMultiplier() => Mathf.Max(0.01f, _attackSpeedMultiplier + _buffAttackSpeedBonus);
-    public float GetMoveSpeedMultiplier() => Mathf.Max(0f, _moveSpeedMultiplier + _buffMoveSpeedBonus);
-    public float GetExpMultiplier() => Mathf.Max(0f, _expMultiplier + _buffExpBonus);
+    public float GetAttackSpeedMultiplier() => Mathf.Max(0.01f,
+        (_attackSpeedMultiplier + _buffAttackSpeedBonus + AccessoryEffectRuntime.AttackSpeedPercent)
+        * _buffAttackSpeedMultiplier);
+    public float GetMoveSpeedMultiplier() => Mathf.Max(0f,
+        (_moveSpeedMultiplier + _buffMoveSpeedBonus) * _buffMoveSpeedMultiplier);
+    public float GetExpMultiplier() => Mathf.Max(0f,
+        (_expMultiplier + _buffExpBonus) * _buffExpMultiplier);
+
+    /// <summary>幸运（小数，0.1 = +10%）：属性/装备三选一的品质权重会读它。</summary>
+    public float GetLuck() => Mathf.Max(0f, _luck);
 
     // ── 角色属性的读点（2026-11-19）──
 
@@ -351,6 +421,15 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
     private void ApplyBuffModifier(StatModifier modifier, float direction)
     {
         if (modifier == null) return;
+
+        // 2026-11-26 修：之前不区分 StatModifierType，Multiply 被当成加法。
+        // 连击配置是 Multiply 0.1（期望 ×1.1），旧代码实际是 +10% 加法。
+        if (modifier.type == StatModifierType.Multiply)
+        {
+            ApplyMultiplicativeBuff(modifier.statId, modifier.value, direction);
+            return;
+        }
+
         float amount = modifier.value * direction;
         switch (modifier.statId)
         {
@@ -368,6 +447,40 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
                 break;
             default:
                 Debug.LogWarning($"[UpgradeEffectManager] 不支持的 Buff statId: {modifier.statId}");
+                break;
+        }
+    }
+
+    /// <summary>临时 Buff 的乘法层：施加 / 移除（除法）。</summary>
+    private void ApplyMultiplicativeBuff(string statId, float value, float direction)
+    {
+        float factor = 1f + value;
+        if (Mathf.Approximately(factor, 0f))
+        {
+            Debug.LogWarning($"[UpgradeEffectManager] 非法乘法 Buff：{statId} 的 factor=0");
+            return;
+        }
+
+        switch (statId)
+        {
+            case "atk":
+                if (direction > 0f) _statLayers.AddMultiplicative(StatAtk, value);
+                else _statLayers.RemoveMultiplicative(StatAtk, value);
+                break;
+            case "attack_speed":
+                if (direction > 0f) _buffAttackSpeedMultiplier *= factor;
+                else _buffAttackSpeedMultiplier /= factor;
+                break;
+            case "move_speed":
+                if (direction > 0f) _buffMoveSpeedMultiplier *= factor;
+                else _buffMoveSpeedMultiplier /= factor;
+                break;
+            case "exp":
+                if (direction > 0f) _buffExpMultiplier *= factor;
+                else _buffExpMultiplier /= factor;
+                break;
+            default:
+                Debug.LogWarning($"[UpgradeEffectManager] 不支持的乘法 Buff statId: {statId}");
                 break;
         }
     }
@@ -528,14 +641,19 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
         }
 
         _appliedUpgrades.Clear();
+        _attributeKindByUpgradeId.Clear();
         _passiveSlotUsers = 0;
         _statLayers.Clear();
         _attackSpeedMultiplier = 1f;
         _moveSpeedMultiplier = 1f;
         _expMultiplier = 1f;
+        _luck = 0f;
         _buffAttackSpeedBonus = 0f;
         _buffMoveSpeedBonus = 0f;
         _buffExpBonus = 0f;
+        _buffAttackSpeedMultiplier = 1f;
+        _buffMoveSpeedMultiplier = 1f;
+        _buffExpMultiplier = 1f;
         _itemDropRateBonus = 0f;
         _itemDamageBonus = 0f;
         _attackRangeBonus = 0;
@@ -549,6 +667,7 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
         _chargeHitShockwaveHitCount = 0;
         _activeSkillCDReduction = 0f;
         _maxHealthBonus = 0f;
+        _attackPowerFlat = 0f;
         _damageReductionBonus = 0f;
         _guardBreakThresholdBonus = 0f;
         _critRate = 0f;
@@ -566,6 +685,9 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
         // 清空被动攻击模块
         PassiveTriggerModule.Instance?.ResetAll();
         TimedPassiveModule.Instance?.ResetAll();
+
+        // 清空常驻饰品运行态（拉取式，不压 _statLayers）
+        AccessoryEffectRuntime.Clear();
 
         // 清空 V1 道具与 V2 主动技能运行态
         ItemInventory.Instance?.ClearAll();

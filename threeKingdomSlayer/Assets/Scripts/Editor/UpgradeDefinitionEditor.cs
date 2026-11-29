@@ -24,6 +24,7 @@ public class UpgradeDefinitionEditor : Editor
     private SerializedProperty qualityProp;
     private SerializedProperty visibleLevelProp;
     private SerializedProperty statIdProp;
+    private SerializedProperty attributeCategoryProp;
     private SerializedProperty unlockedByDefaultProp;
     private SerializedProperty defaultLevelCapProp;
     private SerializedProperty maxLevelProp;
@@ -70,6 +71,7 @@ public class UpgradeDefinitionEditor : Editor
         qualityProp = serializedObject.FindProperty("quality");
         visibleLevelProp = serializedObject.FindProperty("visibleLevel");
         statIdProp = serializedObject.FindProperty("statId");
+        attributeCategoryProp = serializedObject.FindProperty("attributeCategory");
         unlockedByDefaultProp = serializedObject.FindProperty("unlockedByDefault");
         defaultLevelCapProp = serializedObject.FindProperty("defaultLevelCap");
         maxLevelProp = serializedObject.FindProperty("maxLevel");
@@ -129,6 +131,8 @@ public class UpgradeDefinitionEditor : Editor
         EditorGUILayout.PropertyField(maxLevelProp);
         EditorGUILayout.PropertyField(defaultLevelCapProp, new GUIContent("基础上限（软锁）"));
         EditorGUILayout.PropertyField(statIdProp, new GUIContent("属性 statId", "非空 = 属性（经验升级池）；留空 = 装备 / 机制。"));
+        if (attributeCategoryProp != null)
+            EditorGUILayout.PropertyField(attributeCategoryProp, new GUIContent("属性分类", "攻击 / 生存 / 节奏 / 辅助；只对属性有意义，不参与数值。"));
         EditorGUILayout.PropertyField(unlockedByDefaultProp, new GUIContent("初始即解锁（仅装备）"));
 
         EditorGUILayout.Space();

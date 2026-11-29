@@ -89,6 +89,25 @@ public sealed class StatLayerModel
         list.Add(value);
     }
 
+    /// <summary>
+    /// 移除一个乘法层（按数值匹配，供临时 Buff 到期时使用）。
+    /// 只删第一个匹配项；同值多个乘区需要多次调用。
+    /// </summary>
+    public bool RemoveMultiplicative(string statId, float value)
+    {
+        if (string.IsNullOrEmpty(statId)) return false;
+        if (!_multiplicative.TryGetValue(statId, out var list) || list == null) return false;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (Mathf.Abs(list[i] - value) <= 0.0001f)
+            {
+                list.RemoveAt(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>注册一个转化器。</summary>
     public void AddConverter(StatConverter converter)
     {

@@ -22,8 +22,12 @@ MonoBehaviour:
   maxLevel: 10
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
   effectType: item_drop_rate
   statId: item_drop_rate
+  attributeCategory: 4
   numericLevels:
   - floatValue: 0.1
     intValue: 0

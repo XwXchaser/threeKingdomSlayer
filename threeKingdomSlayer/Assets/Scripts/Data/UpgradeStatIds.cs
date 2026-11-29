@@ -61,6 +61,12 @@ public static class UpgradeStatIds
     /// <summary>经验获取加成（0.05 = +5%）。</summary>
     public const string ExpBonus = "exp_bonus";
 
+    /// <summary>
+    /// **幸运**（2026-11-26）：提高升级三选一 / 装备三选一出现更高品质的概率。
+    /// 0.1 = +10%；具体权重公式在池配置上（未填数值前不生效）。
+    /// </summary>
+    public const string Luck = "luck";
+
     /// <summary>道具掉落率加成（0.1 = +10%）。</summary>
     public const string ItemDropRate = "item_drop_rate";
 

@@ -524,6 +524,9 @@ public partial class AttackSystem : MonoBehaviour
         // 命中反应注册表（扩展点）：广播给所有已注册的处理器（内置冰系 + 自定义）。
         DamageReactionRegistry.BeginAttack(GetConfig(attackType), GetAttackDuration(GetConfig(attackType)));
 
+        // 饰品：炼狱导管的减冷却按「一次手势攻击」只触发一次（2026-11-26）
+        AccessoryEffectRuntime.BeginAttackGesture();
+
         // 招式分派：走执行器注册表（内置六个 + 可注册的扩展实现）。
         if (_attackExecutors.TryGetValue(attackType, out var attackExecutor))
         {

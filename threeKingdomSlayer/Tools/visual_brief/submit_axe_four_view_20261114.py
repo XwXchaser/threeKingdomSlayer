@@ -5,7 +5,7 @@
 需求书：Locus/knowledge/design/weapon-3d-art-spec-axe-and-chain.md §4.3 / §4.4
 接口：POST https://api.muskapis.com/v1/images/edits（multipart，两张 image[]，顺序固定）
 模型：gpt-image-2.6-sunburst
-参数：quality=max / input_fidelity=high / output_format=png / n=1 / 不传 background
+参数：quality=max / 不发 input_fidelity / output_format=png / n=1 / 不传 background
 尺寸：先试 384x1024（接口若拒绝尺寸则按 §5.8 降级为 1024x1536，事后本地裁 384x1024）
 纪律：每个视图只提交一次（尺寸降级除外，且只降级一次）；不覆盖已有产物；四张单图全过后才做合图
 
@@ -36,7 +36,7 @@ MODEL = "gpt-image-2.6-sunburst"
 SIZE_PRIMARY = "384x1024"
 SIZE_FALLBACK = "1024x1536"
 QUALITY = "max"
-INPUT_FIDELITY = "high"
+INPUT_FIDELITY = None  # 不发该字段；max+high 同发稳定 502（见 memory/gpt-image-workflow-check-20261022.md）
 TIMEOUT = 900
 
 # 上传顺序固定（plan §5.8）：image1 = 已确认概念图（最高优先级设计锁），image2 = PBZ 斧头结构辅助
@@ -167,6 +167,8 @@ def build_multipart(fields, files):
     boundary = "----locus%s" % uuid.uuid4().hex
     out = bytearray()
     for k, v in fields.items():
+        if v is None:
+            continue
         out += ("--%s\r\n" % boundary).encode()
         out += ('Content-Disposition: form-data; name="%s"\r\n\r\n' % k).encode()
         out += (v + "\r\n").encode()

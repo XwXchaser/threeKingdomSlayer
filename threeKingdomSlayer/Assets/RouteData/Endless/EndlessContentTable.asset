@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81fc3dc0820ffd04f9437859e2c48a1f, type: 3}
+  m_Name: EndlessContentTable
+  m_EditorClassIdentifier: 
+  bases:
+  - baseId: changbanpo
+    displayName: "\u957F\u5742\u5761\uFF08\u7B2C\u4E00\u5173\uFF09"
+    circles:
+    - nodes:
+      - nodeId: N1
+        configs:
+        - {fileID: 11400000, guid: 3fa254e5dde51414c921cf99746fedb0, type: 2}
+      - nodeId: E0
+        configs:
+        - {fileID: 11400000, guid: 09d9ffb549d569842b481083f6cdab59, type: 2}
+      - nodeId: N2
+        configs:
+        - {fileID: 11400000, guid: 4984b2281fe0f5440939f372d6a5dcc4, type: 2}
+      - nodeId: N3
+        configs:
+        - {fileID: 11400000, guid: 8b5ce586713017845a2d2657cc8cfe42, type: 2}
+    - nodes:
+      - nodeId: N1
+        configs:
+        - {fileID: 11400000, guid: a37efab444e3b0c44b0bb4e73b9edf2c, type: 2}
+      - nodeId: E0
+        configs:
+        - {fileID: 11400000, guid: 51d34c77bf641ab468cf5e0dd150116d, type: 2}
+      - nodeId: N2
+        configs:
+        - {fileID: 11400000, guid: 1b9b4ca4c04ff074c812b88846cac19f, type: 2}
+      - nodeId: N3
+        configs:
+        - {fileID: 11400000, guid: 9b957d9e72bb10d47bc47f2774ae2113, type: 2}
+    - nodes: []
+    - nodes: []
+    - nodes: []
+  baseRotation:
+  - changbanpo

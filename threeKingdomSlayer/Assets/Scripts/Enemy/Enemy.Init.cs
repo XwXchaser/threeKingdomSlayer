@@ -61,7 +61,10 @@ public partial class Enemy : MonoBehaviour
         sweepDamageMultiplier = _originalSweepMult;
         launchDamageMultiplier = _originalLaunchMult;
         poiseDamageMultiplier = _originalPoiseMult;
-        isSuperArmor = _originalIsSuperArmor;
+        // 藤甲兵（2026-11-29）：预制体级「全场霸体」不受 prefab 原始快照冲掉。
+        isSuperArmor = _originalIsSuperArmor || permanentSuperArmor;
+        // Initialize 前段的 UpdateOutlineState 早于本方法，霸体描边要再刷一次
+        UpdateOutlineState();
     }
 
     /// <summary>
@@ -114,6 +117,7 @@ public partial class Enemy : MonoBehaviour
 
         currentHealth = maxHealth;
         currentPoise = maxPoise;
+        shreddedDamageReduction = 0f;   // 嵌伤护符：回池/重新生成时清零
         state = EnemyState.Idle;
         formState = EnemyFormState.Normal;
         bossState = BossState.None;

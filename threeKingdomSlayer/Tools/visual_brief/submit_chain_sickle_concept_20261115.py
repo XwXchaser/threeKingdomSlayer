@@ -5,7 +5,7 @@
 需求书：Locus/knowledge/design/weapon-3d-art-spec-axe-and-chain.md
 接口：POST https://api.muskapis.com/v1/images/edits（multipart，三张 image[]，顺序固定）
 模型：gpt-image-2.6-sunburst（发起前用 GET /v1/models 核对）
-参数：size=1024x1536 / quality=max / input_fidelity=high / output_format=png / n=1 / 不传 background
+参数：size=1024x1536 / quality=max / 不发 input_fidelity / output_format=png / n=1 / 不传 background
 纪律：最多提交一次，不自动重试，不覆盖已有产物；四视图闸门未开（等用户确认概念图）
 
 用法
@@ -44,7 +44,7 @@ MODELS_ENDPOINT = "https://api.muskapis.com/v1/models"
 MODEL = "gpt-image-2.6-sunburst"
 SIZE = "1024x1536"
 QUALITY = "max"
-INPUT_FIDELITY = "high"
+INPUT_FIDELITY = None  # 不发该字段；max+high 同发稳定 502（见 memory/gpt-image-workflow-check-20261022.md）
 TIMEOUT = 900
 STEM = "chain_sickle_concept_v1"
 
@@ -420,7 +420,7 @@ NEGATIVE_V8 = """character, hand, person, scenery, battlefield, text, watermark,
 # v9（2026-11-15）：按 plan §5.20 新方案逐字提交——“v4 锁镰头回归 + 尾部链环修正”。
 #   形制：长而开放的弯钩镰头 + 内侧银白刃缘 + 镰根缺口爪形件 + 分叉握杆 + 握柄末端大连接环 + 8–9 环拖链。
 #   参考图：三张项目自产画风参考（色卡 / 木料铁箍 / 钢刃），不上传 PBZ 锁镰图、不上传 v8。
-#   通道：edits（带参考图，quality=max / input_fidelity=high / 1024x1536 / n=1）。
+#   通道：edits（带参考图，quality=max / 不发 input_fidelity / 1024x1536 / n=1）。
 # v10（备用）：若 v9 被内容安全拦（§5.19 记录：拦截状态会变，且“否定式补强 + chain attached to …”
 #   类负面词是高风险成分），改用 v8 已验证可过的“幻想游戏道具 + 纯几何描述”框架，
 #   结构要求与 v9 一致（§5.20.2 / §5.20.8 逐条保留）。
@@ -495,7 +495,7 @@ NEGATIVE_V10 = """character, hand, person, scenery, battlefield, text, watermark
 # ---------------------------------------------------------------------------
 # v11（2026-11-15）：按 plan §5.22「以 v4 原图为造型锁定，仅迁移尾部链环」。
 #   image[] 顺序：v4 原图（唯一造型基准）+ 色卡 + 木料铁箍 + 钢刃。
-#   接口：edits / quality=max / input_fidelity=high / 1024x1536 / n=1 / 不传 background。
+#   接口：edits / quality=max / 不发 input_fidelity / 1024x1536 / n=1 / 不传 background。
 # v12（备用）：仅在 v11 被拦时使用——**输入图不变**（仍以 v4 为首图），
 #   只把提示词改写成 §5.21 已验证可过的“幻想游戏道具 + 正向几何描述”框架。
 #   （§5.22.2 禁止的是“只上传画风图”这种降级，不是禁止改写措辞。）
@@ -1118,6 +1118,8 @@ def build_multipart(fields, files):
     boundary = "----locus%s" % uuid.uuid4().hex
     out = bytearray()
     for k, v in fields.items():
+        if v is None:
+            continue
         out += ("--%s\r\n" % boundary).encode()
         out += ('Content-Disposition: form-data; name="%s"\r\n\r\n' % k).encode()
         out += (v + "\r\n").encode()

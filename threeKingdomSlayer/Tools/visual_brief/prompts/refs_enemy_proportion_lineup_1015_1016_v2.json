@@ -1,0 +1,25 @@
+{
+  "version": "enemy_proportion_lineup_1015_1016_v2",
+  "handoff": "Locus/knowledge/plan/enemy-idle-art-handoff-20261129.md §5.1 / §5.2 / §5.3 / §5.4 / §5.5",
+  "note": "六人组图 v2：v1 因比例不协调、1015 未握剑且戴铁头盔、1016 仍像普通民兵被判未通过。v2 仍以 1014 v3 为唯一主基底；1015 改为明确持出鞘剑 + 非金属头部防护 + 交错藤编；1016 采用用户已选的 B（红眼、凶狠失控型）并与 1014 明确区分。v1 返图、v1 裁切件、旧 1016 候选都不入 image[]。",
+  "references": [
+    {
+      "order": 1,
+      "path": "Enemy1014ArtSource/03_Lineup/enemy_proportion_lineup_1014_v3.png",
+      "role": "image 1: 唯一主要图像基底 —— 正面构图、六人同排、间距、共同脚线、短壮家族体型、项目画风；按 v2 名单重排，不保留旧 1013/1051",
+      "expected_sha256_prefix": "31eaaa6d9795f0f0"
+    },
+    {
+      "order": 2,
+      "path": "Enemy1012ArtSource/02_IdentityImages/input_identity_v12_bandit_idle_v6_1024.png",
+      "role": "image 2: 只负责 1012 的山贼脸、粗布皮革与持剑民兵身份；不得改变全组比例/画风",
+      "expected_sha256_prefix": "a7d6ee5de716cf24"
+    },
+    {
+      "order": 3,
+      "path": "Enemy1014ArtSource/02_IdentityImages/1014_v3_lineup_greenscreen_1024.png",
+      "role": "image 3: 只负责 1014 的投壶民兵身份与手持小陶壶；不能给 1016 继承它的脸、服装或普通民兵剪影",
+      "expected_sha256_prefix": "d56da937e3c063cf"
+    }
+  ]
+}

@@ -54,10 +54,12 @@ public static class HitFeedbackManager
     public static event System.Action<float> OnHitStopApplied;
 
     /// <summary>
-    /// **玩家命中敌人**（每次实际伤害结算触发一次，参数 = 本次伤害）。
-    /// 暗源（影之武装资源）靠这个事件“只靠进攻获取”→ 防御姿态不会回暗源。
+    /// **玩家命中敌人**（每次实际伤害结算触发一次）。
+    /// 参数 = 本次伤害 / 目标 / 伤害来源。
+    /// 暗源（影之武装资源）靠这个事件“只靠进攻获取”→ 防御姿态不会回暗源；
+    /// 炼狱导管也用它（2026-11-26：只认武器与主动技能）。
     /// </summary>
-    public static event System.Action<float> OnPlayerHitEnemy;
+    public static event System.Action<float, Enemy, HitFeedbackSource> OnPlayerHitEnemy;
 
     public static HitFeedbackContext CreateDamageContext(Enemy enemy, DamageType damageType,
         HitFeedbackSource source, HitFeedbackStrength strength, float damage, bool isSharedHealth = false,
@@ -104,7 +106,11 @@ public static class HitFeedbackManager
 
         // 暗源：只有“进攻造成的伤害”才回（DoT / 位移不算）
         if (context.source != HitFeedbackSource.Dot && context.source != HitFeedbackSource.Displacement)
-            OnPlayerHitEnemy?.Invoke(context.damage);
+        {
+            OnPlayerHitEnemy?.Invoke(context.damage, context.enemy, context.source);
+            // 饰品：炼狱导管（命中 → 减冷却 + 灼烧；每次手势最多一次减冷却）
+            AccessoryEffectRuntime.HandlePlayerHit(context.enemy, context.damage, context.source);
+        }
     }
 
     public static HitFeedbackStrength ResolveStrength(DamageType damageType,

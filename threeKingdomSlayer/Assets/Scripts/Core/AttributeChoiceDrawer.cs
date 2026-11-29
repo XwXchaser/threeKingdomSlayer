@@ -17,6 +17,40 @@ using UnityEngine;
 /// </summary>
 public sealed class AttributeChoiceDrawer
 {
+    /// <summary>连续未出精良的抽卡次数（每张卡 +1）。</summary>
+    private static int _fineMisses;
+    /// <summary>连续未出传说的抽卡次数（每张卡 +1）。</summary>
+    private static int _legendaryMisses;
+
+    public static int FineMisses => _fineMisses;
+    public static int LegendaryMisses => _legendaryMisses;
+
+    /// <summary>新一局开始时清零（由 EndlessRunController.ResetRunState 调用）。</summary>
+    public static void ResetPity()
+    {
+        _fineMisses = 0;
+        _legendaryMisses = 0;
+    }
+
+    private static void UpdatePity(bool sawFineOrBetter, bool sawLegendary)
+    {
+        if (sawLegendary)
+        {
+            _legendaryMisses = 0;
+            _fineMisses = 0;   // 传说算作“精良及以上”，一并归零
+        }
+        else if (sawFineOrBetter)
+        {
+            _fineMisses = 0;
+            _legendaryMisses++;
+        }
+        else
+        {
+            _fineMisses++;
+            _legendaryMisses++;
+        }
+    }
+
     private readonly AttributePoolConfig _config;
     private readonly Func<UpgradeDefinition, int> _getLevel;
     private readonly Func<UpgradeDefinition, int> _getEffectiveMaxLevel;
@@ -119,6 +153,8 @@ public sealed class AttributeChoiceDrawer
         float totalQualityWeight = 0f;
         if (_config.qualityWeights != null)
         {
+            // 幸运（L2）：只抬精良 / 传说的品质权重；池配置系数为 0 时不生效。
+            float luck = UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetLuck() : 0f;
             for (int i = 0; i < _config.qualityWeights.Count; i++)
             {
                 var qw = _config.qualityWeights[i];
@@ -129,8 +165,23 @@ public sealed class AttributeChoiceDrawer
                     continue;
                 }
                 if (qw.weight <= 0f) continue;
-                qualityWeights.Add(qw);
-                totalQualityWeight += qw.weight;
+
+                float weight = qw.weight;
+                if (luck > 0f)
+                {
+                    if (qw.quality == UpgradeQuality.Fine)
+                        weight *= 1f + luck * _config.luckFineWeightPerPoint;
+                    else if (qw.quality == UpgradeQuality.Legendary)
+                        weight *= 1f + luck * _config.luckLegendaryWeightPerPoint;
+                }
+                // 保底（2026-11-29）：连续未出时抬同品质权重，出即归零。
+                // 只对「本来就有正权重」的品质生效 ⇒ 没配变体时不会凭空造出无候选品质。
+                if (qw.quality == UpgradeQuality.Fine && _config.pityFineStep > 0f)
+                    weight += Mathf.Min(_config.pityFineMaxBonus, _fineMisses * _config.pityFineStep);
+                else if (qw.quality == UpgradeQuality.Legendary && _config.pityLegendaryStep > 0f)
+                    weight += Mathf.Min(_config.pityLegendaryMaxBonus, _legendaryMisses * _config.pityLegendaryStep);
+                qualityWeights.Add(new UpgradeQualityWeight { quality = qw.quality, weight = Mathf.Max(0f, weight) });
+                totalQualityWeight += Mathf.Max(0f, weight);
             }
         }
         if (report.HasError) return results;
@@ -180,6 +231,8 @@ public sealed class AttributeChoiceDrawer
 
         // ── ④ 摇品质 → 品质内加权 → 同次按内容去重 ──
         var usedKinds = new HashSet<string>();
+        bool sawFineOrBetter = false;
+        bool sawLegendary = false;
         for (int pick = 0; pick < report.requested; pick++)
         {
             var available = new List<WeightedUpgrade>();
@@ -207,10 +260,14 @@ public sealed class AttributeChoiceDrawer
             }
 
             var picked = WeightedPick(bucket);
+            if (quality == UpgradeQuality.Fine || quality == UpgradeQuality.Legendary) sawFineOrBetter = true;
+            if (quality == UpgradeQuality.Legendary) sawLegendary = true;
             results.Add(picked.upgrade);
             usedKinds.Add(picked.upgrade.KindId);
         }
 
+        // 保底按**每次弹窗**结算（2026-11-29 用户口径）：本次三张里只要有精良+就算命中。
+        UpdatePity(sawFineOrBetter, sawLegendary);
         report.produced = results.Count;
         if (results.Count == 0)
             report.Error(_config.name + ": 没有任何可用属性变体");

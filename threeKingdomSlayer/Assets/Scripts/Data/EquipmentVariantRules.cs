@@ -37,21 +37,13 @@ public static class EquipmentVariantRules
 
     /// <summary>
     /// 这个变体能不能走「本局装备 / 换装」。
-    /// 只有**占槽**的两类可以：影之武装（ActiveSkill）与占槽饰品（AttackPassive / TimedPassive）。
+    /// 只有**占槽**的类别可以：影之武装（ActiveSkill）与占槽饰品
+    /// （AttackPassive / TimedPassive / Accessory）。
     /// 机制型 Numeric（地刺 / 击退波 / 聚拢波 / 反伤等）效果是层叠相加、没有可逆减法 ⇒ 不支持拆卸。
     /// </summary>
     public static bool IsEquippableCategory(UpgradeDefinition def)
     {
-        if (def == null) return false;
-        switch (def.category)
-        {
-            case UpgradeCategory.ActiveSkill:
-            case UpgradeCategory.AttackPassive:
-            case UpgradeCategory.TimedPassive:
-                return true;
-            default:
-                return false;
-        }
+        return def != null && UpgradeCategoryRules.IsSlotEquipment(def.category);
     }
 
     /// <summary>

@@ -15,15 +15,19 @@ MonoBehaviour:
   category: 0
   upgradeId: guard_break_threshold
   displayName: "\u78D0\u77F3"
-  descriptionTemplate: "\u7834\u9632\u9608\u503C\u63D0\u5347 {1}\uFF08\u66F4\u96BE\u88AB\u7834\u9632\uFF09"
+  descriptionTemplate: "\u9632\u5FA1\u6027\u80FD\uFF08\u7834\u9632\u9608\u503C\uFF09+{1}"
   extraDescriptionTemplate: 
   levelFeatureDescriptions: []
   rarity: 1
   maxLevel: 10
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
   effectType: guard_break_threshold
   statId: guard_break_threshold
+  attributeCategory: 2
   numericLevels:
   - floatValue: 0
     intValue: 20

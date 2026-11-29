@@ -15,16 +15,19 @@ MonoBehaviour:
   category: 0
   upgradeId: attack_speed
   displayName: "\u75BE\u98CE"
-  descriptionTemplate: "\u653B\u51FB\u901F\u5EA6\u63D0\u5347 {0}%"
+  descriptionTemplate: "\u653B\u901F +{0}%"
   extraDescriptionTemplate: 
   levelFeatureDescriptions: []
   rarity: 0
   maxLevel: 5
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
   unlockedByDefault: 1
   effectType: attack_speed
   statId: attack_speed
+  attributeCategory: 1
   numericLevels:
   - floatValue: 0.1
     intValue: 0

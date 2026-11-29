@@ -1,7 +1,7 @@
 ---
 id: kd_e6815137-b73f-41d7-b6ad-d76834c73ab0
 injectMode: inherit
-summary: 需要通过 GPT Image 接口文生图、图生图、多图融合或语义去背并落盘交付时使用；覆盖模型、质量档位、透明参数、调用模板与排错，任务编排与透明验收见 workflow。
+summary: 需要通过 GPT Image 接口文生图、图生图、多图融合、GIF 动图或语义去背并落盘交付时使用；覆盖模型、质量档位、透明参数、GIF 帧数/像素上限实测、调用模板与排错，任务编排与透明验收见 workflow。
 aiEditMode: inherit
 skillEnabled: true
 skillSurface: command
@@ -17,11 +17,12 @@ argumentHint: "<prompt> [--image path ...] [--size 1024x1024|1024x1536|1536x1024
 
 `/gpt-image` 用于脱离 Unity Editor 调用 GPT Image 图像生成接口，**当前默认使用 `gpt-image-2.6-sunburst`**（2026-11-08 起；探针实测 2.6 可用）。Unity 断开、未启动、或项目不在 Play Mode 都不影响使用。
 
-支持三类任务：
+支持四类任务：
 
 - 文生图：只提供文字 prompt，生成新图片。
 - 单图编辑：提供 1 张参考图，要求替换背景、改风格、保留主体等。
 - 多图融合：提供多张图片，把元素、风格或构图融合成一张图。
+- 动画 GIF：`output_format=gif` + `frame_count` 一次生成 2–16 帧动图（**只走 ReachAPI 通道，见下文「GIF 动图输出」**）。
 
 默认输出目录：
 
@@ -190,10 +191,13 @@ low | medium | high | xhigh | max | auto
 - `auto` 是模型默认档位，由模型自动选择。
 - 当前项目的 GPT Image 请求（文生图、单图编辑、多图融合、去背）一律使用 `quality=max`，包括候选和探针；未经用户明确要求，不降档到 `high`、`medium` 或 `low`。
 - `xhigh` 和 `max` 是当前模型较高的质量档位；项目默认固定采用最高已知档 `max`（切到 2.6 后 `quality=max` 保持不变，其余参数也保持不变）。
-- 质量档位不是姿态锁定或角色身份锁定开关。`max` 可能带来更丰富的重绘细节，也可能改变局部轮廓；参考图编辑仍需使用明确的不可改变约束和 `input_fidelity=high`。`quality=max` 与 `input_fidelity=high` 是两个独立参数，可同时使用。
+- 质量档位不是姿态锁定或角色身份锁定开关。`max` 可能带来更丰富的重绘细节，也可能改变局部轮廓；参考图编辑仍需使用明确的不可改变约束。**`quality=max` 与 `input_fidelity=high` 不能同发**（见下条）。
 - 早期 GPT Image 模型最高支持到 `high`，不能把 `max` 自动外推给旧模型。
 - `size`、`quality` 和 `background` 在当前文档中支持 `auto`；透明输出应显式设置 `background=transparent`，并使用支持 Alpha 的 `png` 或 `webp`。
+- `gif` 不在透明格式之列（GIF 无 alpha 通道，实测六帧/九帧全 `alpha=255`）：动图必须自备纯平绿幕、生成后逐帧抠图，见下节。
 - `input_fidelity` 仅用于编辑/融合任务；它不能替代视觉验收。
+- **硬约束（2026-11-29 实测）：`quality=max` + `input_fidelity=high` 同发会让真实出图稳定 502/503。** 同一 prompt、同一参考图、同一 `background=transparent`，仅去掉 `input_fidelity` 就 200（44–48s，原生 RGBA）；连续 8 次带 `high` 的提交全部失败（11s–200s 不等，非超时）。2026-11-26 的探针矩阵里单图 + `max` + `high`（P2）与三图 + `max` + `high`（P6）同样 502，而单图 + `max`（P4）、单图 + `high`（P5）、三图 + `max`（P8）均 200。
+- 因此：**编辑/融合请求默认不发送 `input_fidelity` 字段**（用模型默认档）；确实需要锁定保真时，先把 `quality` 降到默认档再单独发 `input_fidelity`。证据与复用规则见 `memory/gpt-image-workflow-check-20261022.md`「2026-11-29 复检」。该组合 11-15/11-16 还能成功，属路由行为变化，不可当长期结论，上批量前仍以当日响应为准。
 
 ### GPT Image 语义去背（复杂灰底/角色边缘）
 
@@ -234,6 +238,111 @@ image[]: 从视频解码得到的原始 RGB 帧
 
 配套流程和提示词模板见 `skill/workflows/image-asset-generation.md` 的“GPT Image 语义去背”分支；透明帧落地进 Unity 的尺寸/密度约定（PPU 16 全项目统一、按原生像素补边 + 单位 scale 补偿）见同一文档的「透明素材部署进 Unity 的尺寸与密度约定」。一次性文件、数值和验收结论记录在 `memory/video-generation-case-log.md`。
 
+## GIF 动图输出（ReachAPI · 2026-11-26 实测）
+
+> 2026-11-26 实测确认 `gpt-image-2.6` 家族支持 **animated GIF** 输出。本节记录「能力在哪、参数怎么写、真实分辨率能到多少、产物能用到什么程度」，避免下个会话再按 png/webp 的旧认知否掉这条路。
+
+### 通道与模型
+
+| 项 | 值 |
+|---|---|
+| 同步生成 | `POST https://direct.reachapi.ai/v1/images/generations` |
+| 同步编辑 | `POST https://direct.reachapi.ai/v1/images/edits`（multipart，字段 `image[]`，最多 14 张） |
+| 异步任务 | `POST https://direct.reachapi.ai/v1/images/create` → `GET https://direct.reachapi.ai/v1/tasks/{task_id}` |
+| 模型 | `gpt-image-2.6-sunburst`（编辑精度档）、`gpt-image-2.6-flare`（快档） |
+| 鉴权 | `REACH_API_KEY`（**不是** `MUSK_API_KEY`） |
+| 文档 | `https://reachapi.ai/docs/api-reference/image/gpt-image-2-6-api` §6 |
+
+本项目默认生图通道 `api.muskapis.com` 是否支持 GIF **未验证**（`/v1/models` 里有同名模型，但没有 API 参考文档）。2026-11-26 跑通的三次全部走 ReachAPI。
+
+### 参数（文档口径）
+
+- `output_format`: `png, jpeg, webp, svg, gif`
+- `frame_count`: GIF 整数 **2–16**，默认 9
+- `frame_duration_ms`: GIF 整数 **≥20**，默认 200，按 10ms 精度编码
+- GIF 不支持 `mask` / `stream` / `output_compression`；`background=transparent` 不能与 `jpeg` 并用
+- 同步通道用扁平字段（`model`/`prompt`/`size`/`quality`/`output_format`/`frame_count`/`frame_duration_ms`）；异步通道塞进 `input{}`（`input.size`、`input.image_urls` 走 HTTPS URL）
+
+### 真实分辨率：文档上限 ≠ 实际能拿到
+
+文档的「每帧最大面积」写作 **2 帧 1440² / 9 帧 896² / 16 帧 640²**，但本项目三次请求都没吃到：
+
+| 请求 | 通道 | 每帧 | 总像素 |
+|---|---|---|---|
+| `frame_count=6`，不传 size | 同步 edits | **512×512** | 1,572,864 |
+| `frame_count=9`，不传 size | 同步 edits | **414×414** | 1,542,564 |
+| `frame_count=9`，`size=896x896` | 同步 edits | **413×414** | 1,538,838 |
+| `frame_count=9`，`input.size=896x896` | 异步 create | **414×414** | 1,542,564 |
+
+⇒ **总像素被硬卡在 ≈1.5 MP（1,572,864 = 1.5×1024²）**，`size` 在同步与异步两个通道都被**静默忽略**（不报错、不生效）。
+⇒ 每帧边长 ≈ `sqrt(1,572,864 ÷ frame_count)`：
+
+| 帧数 | 2 | 3 | 4 | 6 | 9 | 16 |
+|---|---|---|---|---|---|---|
+| 每帧 | 886² | 724² | 627² | 512² | 414² | 313² |
+
+⇒ **想要 896² 帧数必须 ≤2**；做 6 帧动作就只有 512²，做 9 帧只有 414²。**报方案前先用这张表倒推**，不要照抄文档的 896²。
+
+### 产物属性（别指望这些）
+
+- **没有 Alpha**：实测 6 帧/9 帧全部 `alpha=255`，无透明通道。必须自备绿幕 + 逐帧抠图。
+- **绿幕干净**：1051 实测背景均值 `(1,157,66)`、`std ≤0.72`、四角 100% 落在 `T=79` 内 ⇒ `Tools/visual_brief/chroma_key.py` 可直接吃（注意均值相对 `(0,159,62)` 有 G−2/B+4 的偏移）。
+- **256 色封顶**：实测 247 色；同角色参考图为 114,041 色。提高分辨率不会改善配色层次。
+- 同分辨率下边缘能量不输参考（512² 下 13.9 vs 参考降采样 13.13），但 GIF 调色板抖动会抬高拉普拉斯方差，**锐度指标不能代替目视验收**。
+
+### 实测质量（1051 弓手，2026-11-26）
+
+**时序一致性（idle 6 帧 @512²、330ms）——这是 GIF 相对「图像模型多格图/逐帧生图」的胜负点：**
+
+| 指标 | 实测 |
+|---|---|
+| 脚底线 | 460–461（**极差 1 px**） |
+| 中心 X | 265.5–267.8（**2.3 px**） |
+| 左右边缘 | 2 px / 1 px |
+| 身体高 | 411 → 418 → 411（呼吸曲线，**末帧回到首帧**） |
+| 帧间变化分布 | 躯干 55–60%、头 27–30%、**脚部仅 4–14%** |
+
+**身份保真**：与身份图缩放对齐后轮廓 IoU **0.87**（13% 不符）⇒ 目视验收不可省。
+
+**动作语义（射箭 9 帧 @414²，参考图 = 身份 + 搭箭 + 满弓 + 放箭）**：
+- 弧线成立：包围盒宽度 238 → 282 → 242，帧间差异 20–28%，九个姿势互不相同。
+- **末帧没有回到首帧**：第 9 帧与第 1 帧差 24.8%（≈第 7→8 帧的 25.6%）。「收势回 idle」这类**循环收束**只靠一句 prompt 不可靠，需要更强约束或后期选帧收敛。
+- 脚底线漂移 4 px（414 画布，换算 1108 画布 ≈6.7 px）。
+
+### 提示词写法（本轮验证有效）
+
+1. **逐帧列拍**：按 `1..N` 写清每一帧做什么（`1 idle / 2 抬弓 / 3 搭箭 / … / N 回第 1 帧`），不要只写一段动作描述。
+2. **逐张写参考图职责**：身份图=形象与首帧姿势唯一真源；姿势图只取躯干与武器几何，明写「不取背景/构图/光照，也不要把任何一张当成唯一姿势照抄」。
+3. **钉死不可变项**：同机位同比例、双脚同一条地线、不许镜像/换手、武器不许放平、全身与长道具不出框、绿幕 `(0,159,62)` 纯平。
+4. **禁画飞行物**：游戏里箭是独立投射物，`release` 帧不许出现空中飞行的箭（项目 1051 的既有约束）。
+
+### 计费与 token 记账
+
+- 文档价目：image output **$30 / 1M tokens**、image input $8 / 1M、text input $5 / 1M（`flare`/`sunburst` 同价）。
+- 实测 output image tokens：6 帧 **4720**、9 帧 **229 / 1340**（同参数两次差 20 倍）⇒ **token 数不能用来估尺寸或复现成本**；响应不返回 `cost` 字段，不要替它折算金额。
+- 量级参考：单次 6–9 帧 GIF 远低于一支 4 秒 Seedance（`cost.spend=0.48888`），耗时 65–85 s（视频 250–310 s）。
+
+### 通道坑
+
+1. **默认 Python UA 被 WAF 拦**：`POST https://file.reachapi.ai/file/uploads` 与结果 CDN 下载都会返回 `HTTP 403 error code: 1010`；**必须带 `User-Agent: curl/8.0`**（`Tools/visual_brief/submit_seedance.py` 一直这么写）。
+2. **异步只创建一次**：create 拿到 `task_id` 后，任何失败都走 `GET /v1/tasks/{id}` 重取 URL，**不要重发 create**。实测 `task_02f77e9e9def49c29173234d4d8884b4` 下载 403 后用原 task 重取 URL 正常拿到文件。
+3. 同步通道返回 `data[0].b64_json`；异步返回 `data[].url`（`image/gif`）。
+
+### 尚未验证
+
+- `quality` 是否影响 1.5 MP 上限（本项目一律 `max`，未降档测试）。
+- `gpt-image-2.6-flare`、nanobanana、seedream 是否有不同的 GIF 限制。
+- `background=transparent` + `gif` 组合（GIF 无 alpha，预期无意义，未测）。
+- MuskAPIs 通道的 GIF 支持。
+
+### 适用边界（本项目口径）
+
+- **能用**：≤6 帧的短循环（idle、呼吸、姿态微动）、单帧为主的 VFX/小道具；一次请求直接拿到「最终帧数」，省掉视频抽帧环节。
+- **不要用**：大位移/大变形（attack、受击、击飞、击倒）的交付级素材——414²/512² 要 1.4–1.7× 放大才能进 1108 画布，边缘是 LANCZOS 软边。
+- **帧数与清晰度互斥**：要更多姿态，就得接受更小的每帧。
+
+留档（可清理）：`Library/Locus/tmp/enemy1051_gif_idle_v1/`、`Library/Locus/tmp/enemy1051_gif_attack_v1/`；成品与请求/响应在 `C:/Users/Administrator/Pictures/gptGen/enemy1051_gif_idle_v1/`、`…/enemy1051_gif_attack_v1|_v2_size896|_v3_async896/`。
+
 ## 配套工作流
 
 完整的任务编排、透明背景验收、失败处理和交付清单请读取：
@@ -249,6 +358,7 @@ image[]: 从视频解码得到的原始 RGB 帧
 - 模型：`gpt-image-2.5-sunburst`
 - endpoint：`POST /v1/images/edits`
 - 参数：`quality=max`、`input_fidelity=high`、`size=1024x1024`、`output_format=png`、`background=transparent`
+  （⚠ 本条是历史记录：其中 `input_fidelity=high` 自 2026-11-29 起与 `quality=max` 同发会 502，现默认不发该字段，见上文硬约束）
 - 结果：HTTP `200`，图片实际为 `1024×1024 RGBA`，PNG Color Type `6`，四角 Alpha 为 `0`
 - 实际结果：`C:/Users/Administrator/Pictures/gptGen/sword_enemy_combat_idle_v4_max_transparent.png`
 
@@ -668,7 +778,7 @@ pathlib.Path('目标路径').write_bytes(png)
 
 ### 生成图不符合预期
 
-处理：补充 prompt，明确风格、主体、背景、构图、文字、不要改变的部分。图生图时可提高 `input_fidelity`。
+处理：补充 prompt，明确风格、主体、背景、构图、文字、不要改变的部分。图生图真的需要保真时，**先降 `quality` 再单独发 `input_fidelity`**（两者不同发，否则 502）。
 
 ### 中文文字错误
 
@@ -688,7 +798,7 @@ pathlib.Path('目标路径').write_bytes(png)
 | `POST /v1/images/generations`，model=`gpt-image-2.6-sunburst`，`quality=max`、`size=1024x1024`、`output_format=png`、`n=1` | **HTTP 200，87.66s**，1024×1024 PNG（Color Type 2 RGB，837,807 bytes），usage total 1777 |
 
 - 结论：**2.6 可用**，默认模型改为 `gpt-image-2.6-sunburst`。
-- 参数口径**只改模型名**：`quality=max`、`input_fidelity=high`、`size`、`output_format=png`、`n=1`、是否传 `background` 等一律沿用原设定。
+- 参数口径**只改模型名**：`quality=max`、`input_fidelity=high`、`size`、`output_format=png`、`n=1`、是否传 `background` 等一律沿用原设定。（其中 `input_fidelity=high` 已于 2026-11-29 作废：编辑/融合请求默认不发该字段；本条其余内容仍成立）
 - 探针脚本：`Library/Locus/tmp/1013art/probe_gpt_image_2_6.py`；探针留档：`C:/Users/steam/Pictures/gptGen/probe_gpt_image_2.6/probe_2_6.{png,result.json}`。
 - 成本差异（历史实测，仅供知悉）：2.5 与 2.6 在同一 `quality` 下的 image token 差距可达约 4 倍；本次切换是用户明确指定的版本升级，不以成本为依据自动回退。
 - 切换后**所有生成脚本的 `MODEL` 常量统一改为 `gpt-image-2.6-sunburst`**；历史记录类文件（`*.request.json` / `*.response.json` / `*.status.json` / 交接 md 里的历史参数）保持原样不改，它们记录的是当时真实发出的请求。

@@ -60,6 +60,7 @@ public sealed partial class CombatDataTableWindow : EditorWindow
         GUILayout.Label("名称", GUILayout.Width(CompactTextWidth));
         GUILayout.Label("ID", GUILayout.Width(CompactTextWidth));
         GUILayout.Label("类型", GUILayout.Width(100f));
+        GUILayout.Label("属性分类", GUILayout.Width(90f));
         GUILayout.Label("稀有度", GUILayout.Width(90f));
         GUILayout.Label("最高等级", GUILayout.Width(70f));
         GUILayout.Label("效果类型", GUILayout.Width(120f));
@@ -68,7 +69,7 @@ public sealed partial class CombatDataTableWindow : EditorWindow
 
         foreach (var upgrade in _upgrades)
         {
-            if (!Matches(upgrade.displayName, upgrade.upgradeId, upgrade.effectType, upgrade.category.ToString()))
+            if (!Matches(upgrade.displayName, upgrade.upgradeId, upgrade.effectType, upgrade.category.ToString(), upgrade.attributeCategory.ToString()))
                 continue;
 
             EditorGUILayout.BeginHorizontal();
@@ -77,6 +78,11 @@ public sealed partial class CombatDataTableWindow : EditorWindow
             string displayName = DrawCompactTextField(controlPrefix + "_Name", upgrade.displayName);
             string upgradeId = DrawCompactTextField(controlPrefix + "_Id", upgrade.upgradeId);
             var category = (UpgradeCategory)EditorGUILayout.EnumPopup(upgrade.category, GUILayout.Width(100f));
+            AttributeCategory attributeCategory = upgrade.attributeCategory;
+            if (UpgradeRewardClassifier.IsAttribute(upgrade))
+                attributeCategory = (AttributeCategory)EditorGUILayout.EnumPopup(upgrade.attributeCategory, GUILayout.Width(90f));
+            else
+                GUILayout.Label("-", GUILayout.Width(90f));
             var rarity = (UpgradeRarity)EditorGUILayout.EnumPopup(upgrade.rarity, GUILayout.Width(90f));
             int maxLevel = EditorGUILayout.IntField(upgrade.maxLevel, GUILayout.Width(70f));
             string effectType = DrawCompactTextField(controlPrefix + "_Effect", upgrade.effectType, 120f);
@@ -86,6 +92,7 @@ public sealed partial class CombatDataTableWindow : EditorWindow
                 upgrade.displayName = displayName;
                 upgrade.upgradeId = upgradeId;
                 upgrade.category = category;
+                upgrade.attributeCategory = attributeCategory;
                 upgrade.rarity = rarity;
                 upgrade.maxLevel = maxLevel;
                 upgrade.effectType = effectType;
@@ -326,6 +333,9 @@ public sealed partial class CombatDataTableWindow : EditorWindow
     }
     private SerializedProperty GetEffectProperty(SerializedObject serializedUpgrade, UpgradeDefinition upgrade)
     {
+        // 常驻饰品：参数是 AccessoryLevelConfig 的命名字段，总表不铺开 → 引导去详情 Inspector
+        if (upgrade is AccessoryDefinition) return null;
+
         SerializedProperty property = null;
         switch (upgrade.effectType)
         {

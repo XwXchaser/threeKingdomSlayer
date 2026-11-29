@@ -43,6 +43,18 @@ public sealed class PlayerGuard
     /// </summary>
     public float DefenseLockSeconds = 3f;
 
+    /// <summary>
+    /// **一次「标准兵命中」的破防贡献参考值**（贡献 = 本次伤害 + 敌人 guardBreakBonus）。
+    ///
+    /// 设计口径 c = 50（见 design/guard-break-feedback-20261109.md §6.3）：
+    /// 普通兵一次命中 ≈ 50（= 阈值 120 的 42%），109 骑兵冲锋 ≈ 124。
+    /// ⇒ 命中重量 = 本次贡献 / 本值：1.0 = 一次标准命中（5 点弓手 ≈ 0.1，冲锋 ≈ 2.5）。
+    ///
+    /// ★ 2026-11-17 用户定：**屏幕模糊与相机后退都按这个重量插值**（与当次扣除的防御值正相关），
+    ///   而不是按「当前破防条剩余比例」——前者表达「这一下有多重」，后者只会表达「我快崩了」。
+    /// </summary>
+    public float HitWeightReference = 50f;
+
     /// <summary>防御是否被锁住（破防后的一段时间内）→ 防御键灰掉、按不了。</summary>
     public bool IsDefenseLocked { get; private set; }
     private float _defenseLockTimer;
@@ -148,7 +160,9 @@ public sealed class PlayerGuard
         if (State == GuardState.Broken) return false;
 
         float absorbed = Mathf.Max(0f, damage);
-        AccumulatedDamage += absorbed + Mathf.Max(0f, guardBreakBonus);
+        // 本次命中给破防条加的**总量**（伤害 + 敌人破防加成）
+        float contribution = absorbed + Mathf.Max(0f, guardBreakBonus);
+        AccumulatedDamage += contribution;
         _owner?.WeaponStance?.Recoil(ParryConfig);
         // ★ 局部顿（命中定格）：命中帧把**持枪姿态**定住一小段（真实时间），世界照常跑
         //   ⇒ 画面摆出「刚被顶开」的那一帧，靠对比读出顿感（不动全局 Time.timeScale）。
@@ -168,7 +182,16 @@ public sealed class PlayerGuard
             : (_owner != null ? _owner.transform.position : Vector3.zero);
         CameraFeedbackController.Instance?.RequestGuardBlock(blockPos);
 
-        if (AccumulatedDamage >= Threshold) Break(ParryConfig, blockPos, source);
+        // ★ 冲击模糊 + 轻微后退（2026-11-17 用户定：屏幕层用**模糊**不用贴图；平时格挡也要轻微后退）
+        //   两者强度都按**本次命中重量**插值（= 本次贡献 / 参考值）⇒ 挨得越重，糊得越明显、退得越多；
+        //   与「当前破防条比例」解耦：临界时挨一下轻的不会再糊成一片。
+        float hitWeight = contribution / Mathf.Max(1f, HitWeightReference);
+        ImpactEdgeBlurEffect.Instance?.PlayGuardBlock(hitWeight);
+        bool willBreak = AccumulatedDamage >= Threshold;
+        // 破防那一下由**破防专用后退**接管（量级差 6 倍）⇒ 这里不叠格挡的小后退，避免互相抢通道
+        if (!willBreak) CameraFeedbackController.Instance?.RequestGuardBlockDolly(hitWeight);
+
+        if (willBreak) Break(ParryConfig, blockPos, source);
         return true;
     }
 
@@ -198,6 +221,11 @@ public sealed class PlayerGuard
         // 破防镜头：比普通格挡**时长略长、幅度更小**（2026-11-12）——
         //   破防是「被顶开」，要读得出这一下；但幅度大 + 时长长会读成「地动山摇」。
         CameraFeedbackController.Instance?.RequestGuardBreak(impactPos);
+        // ★ 相机后退（2026-11-17）：破防瞬间先**被顶退**（OutQuint），
+        //   然后在剩下的时间里缓慢归位（InOutSine）——
+        //   总时长 = **防御锁**（用户 2026-11-17 拍板：与“能重新按防御”的时刻一致），
+        //   ⇒ 防御键亮起的那一刻相机正好回到设计机位。
+        CameraFeedbackController.Instance?.RequestGuardBreakDolly(DefenseLockSeconds);
 
         // ── REQ-006 · A1：攻击者「被顶住 → 被打慢」（不切受击动画）──
         if (source != null)
@@ -291,5 +319,6 @@ public sealed class PlayerGuard
         IsDefenseLocked = false;
         _defenseLockTimer = 0f;
         GameplayInputGate.Release(this);
+        CameraFeedbackController.Instance?.ResetGuardBreakDolly();
     }
 }

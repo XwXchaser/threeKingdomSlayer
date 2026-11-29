@@ -1,0 +1,12 @@
+{
+  "version": "1016_identity_v1",
+  "handoff": "Locus/knowledge/plan/enemy-idle-art-handoff-20261129.md §4.2 / §4.3 / §2.1",
+  "note": "1016 自爆兵身份图：单参考图 = 1011 已验收 idle，只提供画风/体积/色簇/轮廓硬度，不提供造型。101 系 512×512 原图只供人工测量，不上传。",
+  "references": [
+    {
+      "order": 1,
+      "path": "Assets/Sprites/Enemy/Enemy1_1/Enemy_1011_idle1.png",
+      "role": "image 1: 1011 已验收 idle —— 只提供渲染语言（高清像素化、成簇明暗、干净阶梯轮廓、材质分层）；其板甲/封闭面甲/红缨/红围巾/发光眼/武器一律不继承"
+    }
+  ]
+}

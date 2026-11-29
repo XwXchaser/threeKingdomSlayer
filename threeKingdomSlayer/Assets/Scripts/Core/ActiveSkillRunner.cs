@@ -66,6 +66,9 @@ public class ActiveSkillRunner : MonoBehaviour
             return false;
         }
 
+        // 饰品：一次技能释放算一次「手势攻击」（炼狱导管减冷却只触发一次）
+        AccessoryEffectRuntime.BeginAttackGesture();
+
         bool activated = ActivateByType(definition, level);
         if (activated && cost > 0f) PlayerState.Instance.TrySpendShadowSource(cost);
         return activated;

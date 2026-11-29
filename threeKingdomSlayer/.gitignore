@@ -115,6 +115,11 @@ Enemy1014ArtSource/*
 !Enemy1014ArtSource/02_IdentityImages/
 !Enemy1014ArtSource/03_Lineup/
 
+# 1016 自爆兵：只放行 README / 02_IdentityImages，其余中间产物不入库
+Enemy1016ArtSource/*
+!Enemy1016ArtSource/README.md
+!Enemy1016ArtSource/02_IdentityImages/
+
 # 长枪 / 其他素材源：仍整体本地留档（已入库的历史文件不受影响，新增文件不入库）
 StabWeaponArtSource/
 

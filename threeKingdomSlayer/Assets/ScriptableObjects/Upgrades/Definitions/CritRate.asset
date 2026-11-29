@@ -22,8 +22,12 @@ MonoBehaviour:
   maxLevel: 10
   defaultLevelCap: 0
   quality: 0
+  kindId: 
+  visibleLevel: 1
+  unlockedByDefault: 1
   effectType: crit_rate
   statId: crit_rate
+  attributeCategory: 1
   numericLevels:
   - floatValue: 0.01
     intValue: 0

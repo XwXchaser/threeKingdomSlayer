@@ -54,12 +54,10 @@ public partial class Enemy : MonoBehaviour
         _animator?.Play("Idle", 0, 0f);
 
         // BUG FIX: Stun 会清除霸体（Stun() 内 isSuperArmor=false），退出眩晕后
-        // 按当前阶段配置恢复永久霸体（阶段 isSuperArmor=1 则恢复，否则保持 false）
-        if (isBoss)
-        {
-            var phase = GetCurrentPhaseData();
-            isSuperArmor = phase != null && phase.isSuperArmor;
-        }
+        // 按当前阶段配置恢复永久霸体（阶段 isSuperArmor=1 则恢复，否则保持 false）。
+        // 藤甲兵（2026-11-29）：预制体级「全场霸体」优先，眩晕结束后一定恢复。
+        var phase = isBoss ? GetCurrentPhaseData() : null;
+        isSuperArmor = permanentSuperArmor || (phase != null && phase.isSuperArmor);
 
         // Normal enemies never autonomously move after stun recovery.
         if (isBoss && (bossState == BossState.InCombat || _bossEngageTimer > 0f))

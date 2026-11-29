@@ -729,7 +729,11 @@ public class BattleAutoPlayer : MonoBehaviour
         var um = _ucm;
         if (um != null && um.IsChoosing && _pendingChoices.Count > 0)
         {
-            var pick = _pendingChoices[Random.Range(0, _pendingChoices.Count)];
+            // 机器人规律（2026-11-29）：尽量选**最高品质**；升级选项不能跳过，就按品质选。
+            var pick = _pendingChoices[0];
+            for (int i = 1; i < _pendingChoices.Count; i++)
+                if (_pendingChoices[i] != null && (pick == null || _pendingChoices[i].quality > pick.quality))
+                    pick = _pendingChoices[i];
             _pendingChoices.Clear();
             _nextUiClickTime = Time.unscaledTime + 0.2f;
             _uiClickCount++;

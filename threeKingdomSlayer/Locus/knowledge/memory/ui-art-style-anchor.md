@@ -3,14 +3,44 @@ id: kd_f2103ca5-c929-4b60-9f53-e8953aae43ee
 injectMode: inherit
 injectAgents:
 - '*'
+summary: 当前战斗 HUD 的布局与 UI 画风以 combat_hud_concept_v1.png 为权威；已验收 B01 技能图形与 B05 饰品槽补充内容图标语境，旧 HUD 产物弃用，新内容按真实装备身份逐批设计。
 aiEditMode: inherit
 ---
 
----
-summary: 项目 UI 画风的权威锚与实测基准（2026-11-02 记）：UI 只有「近黑/墨色承托 + 一圈米白或暗铜细描边」两种材质，无第三种；UI 画风锚必须用「战斗界面概念图」，不能拿角色/战场概念图当锚（art-style-guide §7 明确 UI 不复用角色像素密度）；生图后必须拿 UI 实物并排校准描边。
----
+# 当前战斗 HUD 画风锚（2026-11-28 更新）
 
-# UI 画风基准（生图与美术对接时先读这篇）
+> **当前有效结论**：用户明确确认专门制作的 `combat_hud_concept_v1.png` 是“目前权威布局和UI画风参考图”。本记忆旧版的「简洁白边」「近黑 + 米白细描边」规则及 2026-09 旧战斗界面概念图主锚说法，**均不得再用作当前战斗 HUD 的现行规格**。
+
+## 当前有效结论：总体 HUD 权威 + 已验收图标语境样本
+
+**饰品槽样本**：`_art_process/Authoring/combat_hud_p0/b05_accessory_slot/b05_accessory_slots_v1.raw.png` 的左侧槽体方向已验收；仅用于本对话 HUD 槽型与布局讨论。饰品图标 B1 内容返图不认可，饰品图标工作由另一对话负责，本文件不再把它们列为本 HUD 对话的图像参考或制作待办。
+
+- 图标准备状态：B01 技能图形与 B05 槽型是已验收的 HUD 设计方向；B02 防御／暂停文档版返图待审。新饰品内容图返图 B1 未获认可，后续饰品图标由另一对话处理，本 HUD 对话不再制作饰品图标词或图片。
+
+### 用户选定的头像与经验球组件款式方向（2026-11-29）
+
+- **头像／大招组件**：选择 `C:/Users/Administrator/Pictures/gptGen/combat_hud_ultimate_portrait_button_v1.png` 的左侧款式作为对应功能组件的外形方向。此选择仅针对左侧头像框／侧弧大招组件造型；不等于整张比较板已验收为目标组合、生产 Sprite 或可裁切素材。
+- **经验球组件**：选择 `C:/Users/Administrator/Pictures/gptGen/combat_hud_b04_experience_orb_liquid_v2.png` 的左侧款式作为经验球外壳、承托和角标关系的外形方向。**球内液体／液面效果暂缓决定**，不得把该图中的液面表现视为定稿。
+- 两张均为不透明比较板，只作所选组件款式的视觉记录，不裁切、不抠图、不直接导入 Unity；当前 HUD 整体画风与布局仍以权威概念图为准。具体记录见 `plan/combat-hud-portrait-experience-style-selection-handoff-20261128.md`。
+
+- `C:\Users\steam\Downloads\微信图片_20260928101134_11_223.png`（2026-09 旧战斗界面概念图）不再是当前战斗 HUD 的主参考；保留其历史来源即可，不要为新 HUD 生图时自动上传。
+- 旧版“HUD 只有近黑平面 + 米白细描边”“零材质、零笔刷、零渐变”是 2026-11-02 当时的旧判断，不能覆盖用户后来认可并指定的当前 HUD 概念图。
+- 纯色色板只能表颜色，不能锁定真实材质／笔触；不得单独充当画风参考。旧像素 Sprite、G5 暗源按钮和画风未统一的 `remaining_ui_selection_board_v1` 也不作权威输入。
+- 不要仅凭文档里旧的“UI 画风锚”字样选图；执行前核对当前图路径、哈希及本 memory 的日期状态。
+
+## 可继续继承的一般原则
+
+- UI 不需要与角色精灵采用完全相同的像素密度（见 `design/art-style-guide.md`）。
+- 图标需轮廓清楚、小尺寸可读；界面信息优先于装饰。当前 HUD 内容图标的具体材质、颜色和构图依据 `design/art-style-guide.md` §2.3–§2.4 及 `design/skill-item-icon-art-guideline.md` §10；旧 `31Reward` 图只作为历史语义／技术参考，不是新 HUD 的总体样式基准。
+
+## 当前交接
+
+- B01/B05 已验收方向、B02 待审状态与 HUD-only 工作范围：`design/art-style-guide.md` §2.3–§2.4、§7 及 `plan/combat-hud-remaining-ui-selection-atlas-handoff-20261127.md` §10。饰品 B1 返图否决与分工：`plan/general-accessory-icon-object-concepts-handoff-20261126.md` §5。
+- P0 玩法／素材边界：`plan/combat-hud-full-plan-and-p0-art-handoff-20261126.md`。
+
+## 历史记录：2026-11-02 的天赋页／旧 HUD 口径（不再适用于当前 HUD）
+
+> 下方“仍然有用”“权威锚”等表述均保留原时点语境，不能覆盖本文件顶部的当前 HUD 权威参考；除顶部列出的通用原则外，不作为当前 HUD 画风或布局依据。
 
 > ⚠️ **本文的「简洁白边」画风口径已作废（2026-11-02 决策 B：三方旧口径一律不采用，重新定）。**
 >
@@ -23,18 +53,30 @@ summary: 项目 UI 画风的权威锚与实测基准（2026-11-02 记）：UI �
 >
 > **新的美术依据文档：`design/talent-page-art-brief-20261102.md`**（美术侧唯一入口；§3 列出需拍板的画风参数）。
 
-## 1. 权威锚
+> **当前有效权威｜2026-11-28**：以用户确认的专属 HUD 概念图为战斗 HUD 布局与 UI 画风权威；见 `design/art-style-guide.md` §2.3 / §7 及 `memory/ui-art-style-anchor.md`。以下旧文档仅记录 2026-11-02 对天赋页及旧 HUD 资产的历史讨论，不构成当前战斗 HUD 规格；旧段落中“简洁白边／零材质”不得用于本任务。
 
-| 用途 | 用哪张 | 路径 |
+---
+
+> ⚠️ **以下为失效历史资料，不是现行 HUD 参考规范。**
+
+以下引用只是**2026-11-02 历史参考**，不是现行战斗 HUD 参考图清单：
+
+| 用途 | 当时记录的文件 | 当前状态 |
 |---|---|---|
-| **UI 画风锚** | 三国**战斗界面**概念图（参考图 B） | `C:\Users\steam\Downloads\微信图片_20260928101134_11_223.png` |
-| 环境/角色画风锚 | 三国战场概念图 | `C:\Users\steam\Downloads\微信图片_20260928101134_12_223.png` |
-| 落地页 UI 规范（含负面清单） | `Locus/knowledge/plan/hub-ui-reference-generation-handoff-20261024.md` | §9 有完整中英文正负提示词 |
+| 旧 UI 画风锚 | `C:\Users\steam\Downloads\微信图片_20260928101134_11_223.png` | 已被专属 `combat_hud_concept_v1.png` 更新，不得作当前 HUD 主参考。 |
+| 旧环境/角色画风锚 | `C:\Users\steam\Downloads\微信图片_20260928101134_12_223.png` | 仅保留其当时来源记录，不替代当前 HUD 权威图。 |
+| 旧落地页 UI 交接 | `plan/hub-ui-reference-generation-handoff-20261024.md` | 只用于其对应 hub 任务，不定义当前战斗 HUD。 |
+
 
 **规则**：`design/art-style-guide.md` §7 明确「UI 不需要和角色精灵使用完全相同的像素密度」。
 → **拿战场/角色概念图当 UI 画风锚是错的**，会把厚重金属、笔触堆叠、像素簇搬进 UI。
 
-## 2. UI 的实测配色基准（就两个色阶）
+旧版 §2 的色值／素材测量和 §2.1–§4 的 UI 密度、布局及「零材质」规则均来自**已过时的 2026-11-02 HUD 状态**，不作为本轮及后续 HUD 生图规范。只保留“UI 与角色精灵像素密度无需完全相同”这一通用原则；当前 HUD 的任何具体颜色、纹理、描边与材料以专属 HUD 概念图为准，且不得用旧 Sprite 的数值倒推出新风格。
+
+---
+
+## 历史复盘（2026-11-02；不作为当前 HUD 规格）
+
 
 | 实物 | 路径 | 实测 |
 |---|---|---|
