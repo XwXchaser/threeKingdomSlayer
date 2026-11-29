@@ -80,6 +80,9 @@ public static class AccessoryEffectTypes
 
     /// <summary>额外复活次数（防身护符）。</summary>
     public const string ReviveCharges = "accessory_revive_charges";
+
+    /// <summary>幸运 +X%（幸运护符）：抬高属性 / 装备三选一的精良与传说品质权重。</summary>
+    public const string LuckPercent = "accessory_luck_percent";
 }
 
 /// <summary>
@@ -119,6 +122,9 @@ public struct AccessoryLevelConfig
 
     [Tooltip("获得经验 +X（小数），与「智慧」同池相加。")]
     public float expPercent;
+
+    [Tooltip("幸运 +X（小数）：抬高属性/装备三选一的精良与传说品质权重，与幸运属性同池相加。")]
+    public float luckPercent;
 
     [Header("持续伤害")]
     [Tooltip("所有玩家来源的持续伤害 +X（小数），每跳结算。")]

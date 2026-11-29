@@ -362,8 +362,8 @@ public partial class UpgradeEffectManager : MonoBehaviour, IStatModifierApplier,
     public float GetExpMultiplier() => Mathf.Max(0f,
         (_expMultiplier + _buffExpBonus) * _buffExpMultiplier);
 
-    /// <summary>幸运（小数，0.1 = +10%）：属性/装备三选一的品质权重会读它。</summary>
-    public float GetLuck() => Mathf.Max(0f, _luck);
+    /// <summary>幸运（小数，0.1 = +10%）：属性/装备三选一的品质权重会读它。属性卡 + 饰品同池相加。</summary>
+    public float GetLuck() => Mathf.Max(0f, _luck + AccessoryEffectRuntime.LuckPercent);
 
     // ── 角色属性的读点（2026-11-19）──
 

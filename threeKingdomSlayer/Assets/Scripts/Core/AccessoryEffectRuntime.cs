@@ -223,6 +223,22 @@ public static class AccessoryEffectRuntime
         }
     }
 
+    /// <summary>幸运 +X（小数）：与幸运属性同池相加，属性 / 装备三选一的品质权重读它。</summary>
+    public static float LuckPercent
+    {
+        get
+        {
+            float sum = 0f;
+            for (int i = 0; i < _equipped.Count; i++)
+            {
+                var e = _equipped[i];
+                if (e.definition != null && e.definition.effectType == AccessoryEffectTypes.LuckPercent)
+                    sum += e.config.luckPercent;
+            }
+            return sum;
+        }
+    }
+
     /// <summary>所有持续伤害的倍率（1 = 无加成，1.2 = +20%）。每跳结算。</summary>
     public static float DotMultiplier
     {

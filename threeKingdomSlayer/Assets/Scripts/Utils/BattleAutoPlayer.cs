@@ -741,6 +741,20 @@ public class BattleAutoPlayer : MonoBehaviour
             return;
         }
 
+        // ── 满槽换装（2026-11-30 用户定）────────────────────────────────
+        //   没有同款且该类槽位已满时，点了新装备只会弹「下方旧装备名单」，**不推进队列**；
+        //   机器人不处理就会永远停在这一步（不是卡在选卡阶段）。
+        //   口径：比「最弱的那一件」更好（先比品质、再比等级）→ 换掉它；
+        //         不优于任何旧装备 → 跳过（保留原装备）；
+        //         与最弱的那件完全相同 → 随机换 / 不换。
+        if (um != null && um.AwaitingReplacementPick)
+        {
+            _nextUiClickTime = Time.unscaledTime + 0.2f;
+            _uiClickCount++;
+            ResolveReplacement(um);
+            return;
+        }
+
         // 对话气泡：引导/三选1 的台词是「点击继续」式 → 不点就把机器人卡死
         // （排在三选一**后面**：三选一面板会把游戏暂停（timeScale=0），更该先处理它）
         var dialogue = CombatPresenters.Dialogue;
@@ -786,6 +800,52 @@ public class BattleAutoPlayer : MonoBehaviour
     {
         _pendingChoices.Clear();
         if (choices != null) foreach (var c in choices) if (c != null) _pendingChoices.Add(c);
+    }
+
+    /// <summary>
+    /// 满槽换装的机器人口径（2026-11-30 用户定）：
+    ///   · 新装备比「最弱的同类别旧装备」更好（先比品质、再比等级）→ 换掉那件最弱的；
+    ///   · 没有更弱的（新装备不优于任何旧装备）→ 跳过，保留原装备；
+    ///   · 与最弱的那件完全相同 → 随机换 / 不换。
+    /// 比输的是「品质 → 等级」，等级取旧装备当前生效的等级（影之武装取实例等级）。
+    /// </summary>
+    private void ResolveReplacement(UpgradeChoiceManager um)
+    {
+        var newDef = um.PendingReplacementVariant;
+        var candidates = um.ReplacementCandidates();
+        if (newDef == null || candidates == null || candidates.Count == 0)
+        {
+            um.TrySkipReplacement();
+            return;
+        }
+
+        int weakest = 0;
+        for (int i = 1; i < candidates.Count; i++)
+            if (CompareEquipped(candidates[i], candidates[weakest]) < 0) weakest = i;
+
+        var target = candidates[weakest];
+        int cmp = CompareNewToEquipped(newDef, target);
+        bool replace = cmp > 0 || (cmp == 0 && Random.value < 0.5f);
+
+        if (replace && um.TryPickReplacement(target.definition)) return;
+        um.TrySkipReplacement();
+    }
+
+    private static int CompareEquipped(EquippedItem a, EquippedItem b)
+    {
+        int qa = a.definition != null ? (int)a.definition.quality : 0;
+        int qb = b.definition != null ? (int)b.definition.quality : 0;
+        if (qa != qb) return qa.CompareTo(qb);
+        return a.level.CompareTo(b.level);
+    }
+
+    private static int CompareNewToEquipped(UpgradeDefinition def, EquippedItem equipped)
+    {
+        if (def == null || equipped.definition == null) return 0;
+        int qa = (int)def.quality;
+        int qb = (int)equipped.definition.quality;
+        if (qa != qb) return qa.CompareTo(qb);
+        return def.visibleLevel.CompareTo(equipped.level);
     }
 
     // ───────── 事件接线（幂等，容忍脚本启用顺序） ─────────

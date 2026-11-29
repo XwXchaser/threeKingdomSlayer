@@ -557,6 +557,41 @@ public class UpgradeChoiceManager : MonoBehaviour
     }
 
     /// <summary>
+    /// 当前是否在等玩家点下方旧装备（满槽、且没有同款）。
+    /// 自动化 / 诊断用：等待期间奖励队列不推进，`IsChoosing` 仍为 true。
+    /// </summary>
+    public bool AwaitingReplacementPick => _awaitingReplacePick;
+
+    /// <summary>正在等换槽的新装备（不在等待时为 null）。</summary>
+    public UpgradeDefinition PendingReplacementVariant => _awaitingReplacePick ? _pendingReplacementVariant : null;
+
+    /// <summary>同类别可换掉的旧装备（不在等待时返回空表）。</summary>
+    public List<EquippedItem> ReplacementCandidates()
+    {
+        if (!_awaitingReplacePick || _pendingReplacementVariant == null) return new List<EquippedItem>();
+        return EquipmentLoadout.GetReplacementCandidates(_pendingReplacementVariant);
+    }
+
+    /// <summary>
+    /// **自动化：换掉指定旧装备**（等价于玩家点下方名单里的那一件）。
+    /// 返回 false = 当前不在换槽等待态 / 参数无效。
+    /// </summary>
+    public bool TryPickReplacement(UpgradeDefinition oldDefinition)
+    {
+        if (!_awaitingReplacePick || oldDefinition == null) return false;
+        OnReplacementPicked(oldDefinition);
+        return true;
+    }
+
+    /// <summary>**自动化：跳过本次装备奖励**（保留原装备，推进队列）。返回 false = 当前不在换槽等待态。</summary>
+    public bool TrySkipReplacement()
+    {
+        if (!_awaitingReplacePick) return false;
+        OnReplacementSkipped();
+        return true;
+    }
+
+    /// <summary>
     /// **本次奖励作废**（配置 / 运行态异常）：不发放、不补偿、不伪造候选，报错后跳过，避免波末卡死。
     /// （用户 2026-11-25 定：同次去重耗尽 / 零候选都按配置错误报出，不得静默降级。）
     /// </summary>

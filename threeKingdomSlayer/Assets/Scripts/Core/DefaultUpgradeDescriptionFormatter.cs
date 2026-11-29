@@ -309,6 +309,9 @@ using UnityEngine;
                 case AccessoryEffectTypes.ExpPercent:
                     desc = desc.Replace("{0}", (cfg.expPercent * 100f).ToString("F0"));
                     break;
+                case AccessoryEffectTypes.LuckPercent:
+                    desc = desc.Replace("{0}", (cfg.luckPercent * 100f).ToString("F0"));
+                    break;
                 case AccessoryEffectTypes.DamageOverTime:
                     desc = desc.Replace("{0}", (cfg.dotPercent * 100f).ToString("F0"));
                     break;

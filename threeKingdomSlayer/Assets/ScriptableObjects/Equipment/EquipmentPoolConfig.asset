@@ -73,6 +73,9 @@ MonoBehaviour:
   - variant: {fileID: 11400000, guid: 4a4edbcfcc45f0d44b262b634c173cc0, type: 2}
     tier: 1
     weight: 100
+  - variant: {fileID: 11400000, guid: 9295cb4530e5e3747bba455a32d73ce4, type: 2}
+    tier: 1
+    weight: 100
   stages:
   - label: "\u9ED8\u8BA4\uFF08\u5168\u5708\u6570 / \u4EC5 1 \u6863\uFF0C\u5F85\u7528\u6237\u586B\u5199\u6B63\u5F0F\u5206\u6BB5\uFF09"
     minCircle: 1
