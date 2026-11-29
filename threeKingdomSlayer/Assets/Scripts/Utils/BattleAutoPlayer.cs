@@ -421,14 +421,22 @@ public class BattleAutoPlayer : MonoBehaviour
     {
         if (_input == null) return;
 
+        // ── 大招 / 主动技能（2026-11-30）：机器人之前完全不用这两个系统，等于少两条腿 ──
+        TryUseUltimate();
+        TryUseActiveSkills();
+
         // ── 防御优先：敌人起手时按住防御键（模拟玩家格挡）─────────────────
         //   防御与出招**互斥**（出招中不能防御 / 防御中不能出招）→ 这里先处理防御，再考虑出手。
         if (useDefense)
         {
             bool windingUp = IsEnemyWindingUp();
+            float guardRatio = GuardRatio();
+
             if (!_defendPressed)
             {
-                if (windingUp && Random.value < defendChance)
+                // 破防条高时不按（再挡就要破防硬直）；正在出招也照按 —— 会进预输入，
+                // 松手后仍可能兑现（2026-11-30 实测：加“出招中不许按”反而更容易挨打）。
+                if (windingUp && guardRatio < 0.85f && Random.value < defendChance)
                 {
                     PressDefend();
                     return;      // 这一帧不出招
@@ -436,8 +444,8 @@ public class BattleAutoPlayer : MonoBehaviour
             }
             else
             {
-                // 按住中：到时 / 敌人不再起手 → 松开（松开后下一帧才出手）
-                if (Time.time >= _defendReleaseAt || !windingUp)
+                // 破防条快满 → 立即松手让它回落（否则硬直 + 3 秒不能防御）
+                if (guardRatio > 0.85f || Time.time >= _defendReleaseAt || !windingUp)
                 {
                     ReleaseDefend();
                     _nextAttackTime = Time.time + 0.1f;
@@ -450,6 +458,9 @@ public class BattleAutoPlayer : MonoBehaviour
         }
 
         if (Time.time < _nextAttackTime) return;
+
+        // 破防条快满时先不进攻，让它回落（否则挡两下就破防）
+        if (GuardRatio() > 0.85f) { _nextAttackTime = Time.time + 0.2f; return; }
 
         // QTE 期间：不出招（输入被 QTE 系统接管），改为尝试作答
         if (TryHandleQTE()) return;
@@ -664,6 +675,43 @@ public class BattleAutoPlayer : MonoBehaviour
             UnityEngine.EventSystems.ExecuteEvents.Execute(go, ped, UnityEngine.EventSystems.ExecuteEvents.pointerUpHandler);
         }
         _defendPressed = false;
+    }
+
+    // ── 大招 / 主动技能 / 破防读条（2026-11-30）──
+    private float _nextUltimateTry;
+    private float _nextSkillTry;
+
+    /// <summary>当前破防条比例（0 = 干净，1 = 即将破防）。</summary>
+    private static float GuardRatio()
+    {
+        var ps = PlayerState.Instance;
+        return ps != null && ps.Guard != null ? ps.Guard.MeterRatio : 0f;
+    }
+
+    /// <summary>充能满就放大招（机器人之前从不放，等于少一条腿）。</summary>
+    private void TryUseUltimate()
+    {
+        var ult = UltimateSystem.Instance;
+        if (ult == null || !ult.IsReady) return;
+        if (Time.time < _nextUltimateTry) return;
+        _nextUltimateTry = Time.time + 1f;
+        ult.ActivateUltimate();
+    }
+
+    /// <summary>主动技能（影之武装）冷却好就放，一次放一个。</summary>
+    private void TryUseActiveSkills()
+    {
+        var inv = ActiveSkillInventory.Instance;
+        if (inv == null || Time.time < _nextSkillTry) return;
+        _nextSkillTry = Time.time + 0.5f;
+        var entries = inv.Entries;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var e = entries[i];
+            if (e == null || e.definition == null) continue;
+            if (e.cooldownRemaining > 0f) continue;
+            if (inv.TryActivate(e.id)) return;
+        }
     }
 
     /// <summary>防御键在屏幕上的位置（当作手指按下的地方）。</summary>
