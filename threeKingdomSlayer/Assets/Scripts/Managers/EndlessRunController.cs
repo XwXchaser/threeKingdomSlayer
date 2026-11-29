@@ -146,6 +146,10 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
              "设计口径：圈 1 固定 1.0；之后做台阶（加压 → 平血让玩家追上来 → 再加压）。")]
     public float[] hpMultiplierPerCircle = new float[] { 1f, 1.15f, 1.15f, 1.30f, 1.30f, 1.50f };
 
+    [Header("波次回血（2026-11-30）")]
+    [Tooltip("每清完一波回复最大生命的比例（0.10 = 10%）；0 = 不回。")]
+    [Range(0f, 0.5f)] public float waveClearHealPercent = 0.10f;
+
     // ── 运行时状态 ──
     public bool IsRunning { get; private set; }
     /// <summary>本局是否刷新了历史最高分（结算面板用；由 <see cref="SaveBest"/> 在写档前判定）。</summary>
@@ -866,6 +870,15 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
     /// 每波开刷时排一个协程：<c>OnWaveStarted</c> 在敌人落位**之前**触发，
     /// 等两帧再取前排位置，否则箱子会刷到原点。
     /// </summary>
+    /// <summary>清完一波回血（2026-11-30）：用户口径“完成波次回血”。</summary>
+    private void OnWaveCompletedForHeal(int waveIndex)
+    {
+        if (!IsRunning || waveClearHealPercent <= 0f) return;
+        var ps = PlayerState.Instance;
+        if (ps == null) return;
+        ps.Heal(ps.MaxHealth * waveClearHealPercent);
+    }
+
     private void OnWaveStartedForCrates(int waveIndex)
     {
         if (!IsRunning || cratePrefab == null || cratesPerWave <= 0) return;
@@ -1116,6 +1129,7 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         if (em != null) em.OnAnyEnemyDied += OnEnemyDied;
         var ws = WaveSpawner.Instance;
         if (ws != null) ws.OnWaveStarted += OnWaveStartedForCrates;
+        if (ws != null) ws.OnWaveCompleted += OnWaveCompletedForHeal;
         var ps = PlayerState.Instance;
         if (ps != null) ps.OnPlayerDied += OnPlayerDiedHandler;
     }
@@ -1132,6 +1146,7 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         if (em != null) em.OnAnyEnemyDied -= OnEnemyDied;
         var ws = WaveSpawner.Instance;
         if (ws != null) ws.OnWaveStarted -= OnWaveStartedForCrates;
+        if (ws != null) ws.OnWaveCompleted -= OnWaveCompletedForHeal;
         var ps = PlayerState.Instance;
         if (ps != null) ps.OnPlayerDied -= OnPlayerDiedHandler;
     }

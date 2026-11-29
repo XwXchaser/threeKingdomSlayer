@@ -5800,8 +5800,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   startHpScale: 1
-  startDamageScale: 1
-  startAttackSpeedScale: 1
+  startDamageScale: 0.5
+  startAttackSpeedScale: 0.8
   startingChoices: 0
   fallbackFormation: {fileID: 11400000, guid: f329fc350cf1b54439fcc603e63223ba, type: 2}
   useAuthoredLevels: 1
@@ -5832,6 +5832,7 @@ MonoBehaviour:
   - 1.3
   - 1.3
   - 1.5
+  waveClearHealPercent: 0.25
 --- !u!4 &326258439
 Transform:
   m_ObjectHideFlags: 0
