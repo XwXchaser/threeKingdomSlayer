@@ -56,8 +56,8 @@ MonoBehaviour:
     weight: 0.06
   - quality: 2
     weight: 0.017
-  luckFineWeightPerPoint: 0
-  luckLegendaryWeightPerPoint: 0
+  luckFineWeightPerPoint: 1
+  luckLegendaryWeightPerPoint: 0.5
   pityFineStep: 0.03
   pityFineMaxBonus: 0.22
   pityLegendaryStep: 0.0055

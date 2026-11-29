@@ -338,6 +338,12 @@ public sealed class BreakableProp : MonoBehaviour, ISupplyPropTarget
         outOfRunCoinReward = coinReward;
     }
 
+    /// <summary>运行时生成（如无尽关每波刷新）时指定唯一 id，避免与其它实例共用存档条目。</summary>
+    public void SetInstanceId(string instanceId)
+    {
+        propId = instanceId;
+    }
+
     /// <summary>局外层：到期消失（渐变后销毁，不结算）。</summary>
     public void DespawnWithFade()
     {

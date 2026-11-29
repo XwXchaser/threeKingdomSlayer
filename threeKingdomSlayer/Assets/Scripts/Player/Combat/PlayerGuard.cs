@@ -82,6 +82,16 @@ public sealed class PlayerGuard
         _owner = owner;
     }
 
+    /// <summary>基础破防阈值（不含局内属性加成）。</summary>
+    public float BaseThreshold
+    {
+        get
+        {
+            var cfg = ParryConfig;
+            return cfg != null ? Mathf.Max(1f, cfg.parryGuardBreakThreshold) : 120f;
+        }
+    }
+
     /// <summary>
     /// 破防阈值（来自招架招式资产 + 局内属性「破盾值」加成）。
     /// </summary>
@@ -89,12 +99,10 @@ public sealed class PlayerGuard
     {
         get
         {
-            var cfg = ParryConfig;
-            float baseThreshold = cfg != null ? Mathf.Max(1f, cfg.parryGuardBreakThreshold) : 120f;
             float bonus = UpgradeEffectManager.Instance != null
                 ? UpgradeEffectManager.Instance.GetGuardBreakThresholdBonus()
                 : 0f;
-            return Mathf.Max(1f, baseThreshold + bonus);
+            return Mathf.Max(1f, BaseThreshold + bonus);
         }
     }
 
@@ -160,8 +168,11 @@ public sealed class PlayerGuard
         if (State == GuardState.Broken) return false;
 
         float absorbed = Mathf.Max(0f, damage);
-        // 本次命中给破防条加的**总量**（伤害 + 敌人破防加成）
-        float contribution = absorbed + Mathf.Max(0f, guardBreakBonus);
+        // 本次命中给破防条加的**总量**（伤害 + 敌人破防加成）。
+        // 破防阈值加成也按比例削弱「破防加成」类攻击（2026-11-30）：109 冲锋的 +100 在阈值 240 时只算 50，
+        // 堆破防对冲锋仍然有意义，但不会让它完全无效。
+        float scaledBonus = Mathf.Max(0f, guardBreakBonus) * (BaseThreshold / Threshold);
+        float contribution = absorbed + scaledBonus;
         AccumulatedDamage += contribution;
         _owner?.WeaponStance?.Recoil(ParryConfig);
         // ★ 局部顿（命中定格）：命中帧把**持枪姿态**定住一小段（真实时间），世界照常跑

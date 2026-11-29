@@ -83,5 +83,5 @@ MonoBehaviour:
     tierWeights:
     - tier: 1
       weight: 1
-  luckFineWeightPerPoint: 0
-  luckLegendaryWeightPerPoint: 0
+  luckFineWeightPerPoint: 1
+  luckLegendaryWeightPerPoint: 0.5

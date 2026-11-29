@@ -60,6 +60,17 @@ public class BattleAutoPlayer : MonoBehaviour
     [Tooltip("BOSS 的 QTE 处理方式（测量时选 Suppress 最稳）")]
     public BossQTEMode bossQTEMode = BossQTEMode.Suppress;
 
+    /// <summary>选卡流派（2026-11-30）：对照跑「纯攻击 / 纯血量」时用。</summary>
+    public enum BotBuildStyle
+    {
+        Balanced = 0,   // 品质优先 → 同品质按收益
+        Attack = 1,     // 有攻击就拿攻击，其次攻速
+        Health = 2,     // 有生命就拿生命，其次减伤 / 破防
+    }
+
+    [Tooltip("选卡流派：Balanced = 品质优先；Attack/Health = 极限 build 对照")]
+    public BotBuildStyle buildStyle = BotBuildStyle.Balanced;
+
     [Header("防御")]
     [Tooltip("是否用防御键格挡（走 DefenseButton 的**真实指针路径**：pointerDown/pointerUp）\n" +
              "→ 预输入、静音、区域识别、防御与出招互斥 这些规则会被一起压到")]
@@ -836,9 +847,18 @@ public class BattleAutoPlayer : MonoBehaviour
     /// 同品质再按属性收益排序（攻击力 > 生命 > 防御 > 攻速 > 破防 > 幸运）；
     /// 装备 / 影之武装不在属性池，按可见等级（0~3）。
     /// </summary>
-    private static int ChoiceScore(UpgradeDefinition def)
+    private int ChoiceScore(UpgradeDefinition def)
     {
         if (def == null) return int.MinValue;
+
+        // 极限 build 对照（2026-11-30）：有本流派的核心卡就直接拿，不被品质干扰。
+        if (buildStyle != BotBuildStyle.Balanced)
+        {
+            int priority = BuildPriority(def.statId);
+            if (priority > 0) return priority * 1000 + (int)def.quality;
+            return (int)def.quality * 100 + Mathf.Clamp(def.visibleLevel, 0, 3);
+        }
+
         int score = (int)def.quality * 100;
         switch (def.statId)
         {
@@ -859,6 +879,25 @@ public class BattleAutoPlayer : MonoBehaviour
             score += 300;
 
         return score;
+    }
+
+    /// <summary>本流派对该属性的偏好（0 = 不是核心，按品质选）。</summary>
+    private int BuildPriority(string statId)
+    {
+        if (buildStyle == BotBuildStyle.Attack)
+        {
+            if (statId == UpgradeStatIds.AttackPower) return 100;
+            if (statId == UpgradeStatIds.AttackSpeed) return 50;
+            return 0;
+        }
+        if (buildStyle == BotBuildStyle.Health)
+        {
+            if (statId == UpgradeStatIds.MaxHealth) return 100;
+            if (statId == UpgradeStatIds.DamageReduction) return 60;
+            if (statId == UpgradeStatIds.GuardBreakThreshold) return 40;
+            return 0;
+        }
+        return 0;
     }
 
     /// <summary>

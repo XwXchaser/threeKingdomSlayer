@@ -5799,9 +5799,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f6539f0b35951245a0d412fb9462346, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  startHpScale: 0.55
-  startDamageScale: 0.5
-  startAttackSpeedScale: 0.8
+  startHpScale: 1
+  startDamageScale: 1
+  startAttackSpeedScale: 1
   startingChoices: 0
   fallbackFormation: {fileID: 11400000, guid: f329fc350cf1b54439fcc603e63223ba, type: 2}
   useAuthoredLevels: 1
@@ -5819,9 +5819,19 @@ MonoBehaviour:
   loopStartNodeId: N1
   sourceRoute: {fileID: 0}
   contentTable: {fileID: 11400000, guid: 9d6a241e58b752843ac0282d9b128446, type: 2}
+  cratePrefab: {fileID: 2431079911377691670, guid: 0c14e39eb6ecdb947bfaca378713cc91, type: 3}
+  cratesPerWave: 0
+  crateOffset: {x: -1.2, y: -1.6}
   endlessExpCurve: {fileID: 11400000, guid: 845fac24b5d12424db7bbe8b9f9484ac, type: 2}
   expGrowthPerCircle: 1.5
   debugForceEliteDropsFirstCircle: 0
+  hpMultiplierPerCircle:
+  - 1
+  - 1.15
+  - 1.15
+  - 1.3
+  - 1.3
+  - 1.5
 --- !u!4 &326258439
 Transform:
   m_ObjectHideFlags: 0

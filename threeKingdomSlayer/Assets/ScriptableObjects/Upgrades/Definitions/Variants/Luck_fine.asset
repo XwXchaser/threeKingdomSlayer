@@ -29,7 +29,7 @@ MonoBehaviour:
   statId: luck
   attributeCategory: 4
   numericLevels:
-  - floatValue: 0.075
+  - floatValue: 0.15
     intValue: 0
     secondaryIntValue: 0
   floatValue: 0

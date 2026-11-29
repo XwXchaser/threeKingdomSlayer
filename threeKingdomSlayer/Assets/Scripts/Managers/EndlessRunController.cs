@@ -115,6 +115,16 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
              "留空 / 节点没配 = 回退到剧情关节点自己的第一张 battleConfig。")]
     public EndlessContentTable contentTable;
 
+    [Header("无尽箱子（2026-11-30）")]
+    [Tooltip("无尽关每波刷新的可破坏箱子预制体（留空 = 不刷）。")]
+    public GameObject cratePrefab;
+    [Tooltip("每波刷几个（0 = 不刷）。默认 1 个。")]
+    public int cratesPerWave = 1;
+    [Tooltip("箱子相对前排敌军的位置偏移（x = 左右，y = 往玩家方向）")]
+    public Vector2 crateOffset = new Vector2(-1.2f, -1.6f);
+
+    private readonly System.Collections.Generic.List<GameObject> _spawnedCrates = new System.Collections.Generic.List<GameObject>();
+
     [Header("经验（无尽专用）")]
     [Tooltip("无尽开局注入的经验曲线；**留空 = 沿用剧情关曲线**。\n" +
              "结束本局 / 退出时恢复原曲线，不污染剧情关。")]
@@ -130,6 +140,11 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
     [Tooltip("勾上后：**第一圈的 N1 / E0** 节点所有敌人都按精英处理（100% 掉装备宝箱），用于验收换装。\n" +
              "只影响这两个节点；节点结束 / 本局结束自动清除。测试完取消勾选。")]
     public bool debugForceEliteDropsFirstCircle = false;
+
+    [Header("圈数难度（按圈查表，2026-11-30）")]
+    [Tooltip("第 1 圈开始的敌人血量倍率；超出表长时沿用最后一格。留空 = 用旧公式（startHpScale × 每圈成长）。\n" +
+             "设计口径：圈 1 固定 1.0；之后做台阶（加压 → 平血让玩家追上来 → 再加压）。")]
+    public float[] hpMultiplierPerCircle = new float[] { 1f, 1.15f, 1.15f, 1.30f, 1.30f, 1.50f };
 
     // ── 运行时状态 ──
     public bool IsRunning { get; private set; }
@@ -310,6 +325,7 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
 
         IsRunning = false;
         _pendingEdge = null;
+        ClearSpawnedCrates();
         BreakableProp.EndlessMode = false;
         LevelTelemetry.LogRunEnd(Circle, _nodesVisited, Time.unscaledTime - _runStartRealtime, byDeath);
         LevelTelemetry.SetContext(0, "");
@@ -844,6 +860,70 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         sc.StartRouteBattle(stageConfig);
     }
 
+    // ─────────────────────────── 无尽箱子（2026-11-30）───────────────────────────
+
+    /// <summary>
+    /// 每波开刷时排一个协程：<c>OnWaveStarted</c> 在敌人落位**之前**触发，
+    /// 等两帧再取前排位置，否则箱子会刷到原点。
+    /// </summary>
+    private void OnWaveStartedForCrates(int waveIndex)
+    {
+        if (!IsRunning || cratePrefab == null || cratesPerWave <= 0) return;
+        StartCoroutine(SpawnCratesDelayed(waveIndex));
+    }
+
+    private System.Collections.IEnumerator SpawnCratesDelayed(int waveIndex)
+    {
+        yield return null;
+        yield return null;
+        if (!IsRunning || cratePrefab == null) yield break;
+
+        ClearSpawnedCrates();
+
+        var colMgr = ColumnManager.Instance;
+        var parent = EnemyPool.Instance != null ? EnemyPool.Instance.enemiesRoot : null;
+
+        for (int i = 0; i < cratesPerWave; i++)
+        {
+            Enemy anchor = null;
+            if (colMgr != null)
+            {
+                int col = Mathf.Abs(waveIndex + i * 2) % 5;
+                anchor = colMgr.GetFrontEnemy(col);
+                if (anchor == null) anchor = colMgr.GetFrontEnemy(0);
+            }
+
+            Vector3 pos;
+            if (anchor != null)
+            {
+                pos = anchor.transform.position + new Vector3(crateOffset.x + i * 1.2f, crateOffset.y, 0f);
+            }
+            else if (PlayerState.Instance != null)
+            {
+                pos = PlayerState.Instance.transform.position + new Vector3(2.5f + i * 1.2f, 1f, 0f);
+            }
+            else
+            {
+                continue;
+            }
+
+            var go = Instantiate(cratePrefab, pos, Quaternion.identity, parent);
+            go.name = "EndlessCrate";
+            var prop = go.GetComponent<BreakableProp>();
+            if (prop != null)
+                prop.SetInstanceId($"endless_C{Circle}_{_currentNodeId}_W{waveIndex}_{i}");
+            _spawnedCrates.Add(go);
+        }
+    }
+
+    /// <summary>清掉本波刷的箱子（换波 / 结束本局）。</summary>
+    private void ClearSpawnedCrates()
+    {
+        for (int i = 0; i < _spawnedCrates.Count; i++)
+            if (_spawnedCrates[i] != null) Destroy(_spawnedCrates[i]);
+        _spawnedCrates.Clear();
+    }
+
     /// <summary>
     /// **无限模式自己当输入门的 owner**（2026-11-17 修「无尽关整局做不了手势」）。
     ///
@@ -947,8 +1027,20 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         if (waves == null) return;
         int step = Mathf.Max(0, circle - 1);
 
-        float hpScale = Mathf.Max(0.05f, startHpScale) * Mathf.Pow(Mathf.Max(1f, hpGrowthPerCircle), step);
-        float bossScale = Mathf.Max(0.05f, startHpScale) * Mathf.Pow(Mathf.Max(1f, bossHpGrowthPerCircle), step);
+        float hpScale;
+        float bossScale;
+        if (hpMultiplierPerCircle != null && hpMultiplierPerCircle.Length > 0)
+        {
+            // 按圈查表（2026-11-30）：台阶式难度，不再用几何成长。
+            int idx = Mathf.Clamp(circle - 1, 0, hpMultiplierPerCircle.Length - 1);
+            hpScale = Mathf.Max(0.05f, hpMultiplierPerCircle[idx]);
+            bossScale = hpScale;   // BOSS 与杂兵同一张台阶表
+        }
+        else
+        {
+            hpScale = Mathf.Max(0.05f, startHpScale) * Mathf.Pow(Mathf.Max(1f, hpGrowthPerCircle), step);
+            bossScale = Mathf.Max(0.05f, startHpScale) * Mathf.Pow(Mathf.Max(1f, bossHpGrowthPerCircle), step);
+        }
         float speedScale = Mathf.Min(maxAttackSpeedMultiplier, Mathf.Max(0.05f, startAttackSpeedScale) * Mathf.Pow(Mathf.Max(1f, attackSpeedGrowthPerCircle), step));
         float damageScale = Mathf.Min(maxDamageMultiplier, Mathf.Max(0.05f, startDamageScale) * Mathf.Pow(Mathf.Max(1f, damageGrowthPerCircle), step));
         float expScale = Mathf.Pow(Mathf.Max(1f, expGrowthPerCircle), step);
@@ -1022,6 +1114,8 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         }
         var em = EnemyManager.Instance;
         if (em != null) em.OnAnyEnemyDied += OnEnemyDied;
+        var ws = WaveSpawner.Instance;
+        if (ws != null) ws.OnWaveStarted += OnWaveStartedForCrates;
         var ps = PlayerState.Instance;
         if (ps != null) ps.OnPlayerDied += OnPlayerDiedHandler;
     }
@@ -1036,6 +1130,8 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         }
         var em = EnemyManager.Instance;
         if (em != null) em.OnAnyEnemyDied -= OnEnemyDied;
+        var ws = WaveSpawner.Instance;
+        if (ws != null) ws.OnWaveStarted -= OnWaveStartedForCrates;
         var ps = PlayerState.Instance;
         if (ps != null) ps.OnPlayerDied -= OnPlayerDiedHandler;
     }
