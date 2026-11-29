@@ -156,10 +156,44 @@ public static class LevelTelemetry
         _lastHp = currentHp;
     }
 
+    // ── 实验上下文（2026-11-30）──
+    /// <summary>当前圈数（无尽模式写入；剧情关保持 0）。</summary>
+    public static int ContextCircle { get; private set; }
+    /// <summary>当前节点 id（无尽模式写入）。</summary>
+    public static string ContextNode { get; private set; } = "";
+
+    /// <summary>写入实验上下文：每条事件都会带上 circle / node。</summary>
+    public static void SetContext(int circle, string nodeId)
+    {
+        ContextCircle = circle;
+        ContextNode = nodeId ?? "";
+    }
+
+    /// <summary>
+    /// 选卡 / 装备事件（Build 轨迹）：kind = attr / equip / replace / skip。
+    /// 调用方在 Flow 层（机器人），内核只通过事件把结果传出来。
+    /// </summary>
+    public static void LogChoice(string kind, string id, string quality, int level, string extra = null)
+    {
+        Log("choice", new Dictionary<string, object>
+        {
+            { "kind", kind ?? "" },
+            { "id", id ?? "" },
+            { "quality", quality ?? "" },
+            { "level", level },
+            { "extra", extra ?? "" },
+            { "hp", CurrentHp() },
+            { "maxHp", PlayerState.Instance != null ? PlayerState.Instance.MaxHealth : -1f },
+            { "time", NowStamp() },
+        });
+    }
+
     private static void Log(string type, Dictionary<string, object> data)
     {
         if (!_enabled) return;
         data["type"] = type;
+        data["circle"] = ContextCircle;
+        data["node"] = ContextNode;
         var sb = new StringBuilder();
         sb.Append('{');
         bool first = true;

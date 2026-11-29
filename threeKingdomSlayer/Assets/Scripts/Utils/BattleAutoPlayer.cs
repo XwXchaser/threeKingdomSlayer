@@ -231,7 +231,7 @@ public class BattleAutoPlayer : MonoBehaviour
         string phase = runtime != null ? runtime.Phase.ToString() : "-";
         string node = runtime != null ? runtime.CurrentNodeId : "-";
         int wave = _waves != null ? _waves.CurrentWaveIndex : -1;
-        return $"phase={phase} node={node} wave={wave} alive={alive} atk={_attackCount} ui={_uiClickCount}";
+        return $"phase={phase} node={node} wave={wave} alive={alive} ui={_uiClickCount}";
     }
 
     /// <summary>截图留证（卡死 / 关键节点）。</summary>
@@ -490,9 +490,12 @@ public class BattleAutoPlayer : MonoBehaviour
         if (useAreaAttacks && !moveBusy && CountFrontRow() >= 2)
         {
             _nextAttackTime = Time.time + attackInterval;
-            _input.SubmitGestureForDebug(MoveGesture.SwipeHorizontal, 0, -1, CenterScreenPoint(), true, 0f);
-            _attackCount++;
-            return;
+            if (_input.SubmitGestureForDebug(MoveGesture.SwipeHorizontal, 0, -1, CenterScreenPoint(), true, 0f))
+            {
+                _attackCount++;
+                return;
+            }
+            // 执不了（招式表没这条边 / 被动作锁吃掉）→ 落到下面的点戳，不在这里空转（2026-11-30）
         }
 
         // 蓄力重击：横划（斩击）——Sweep 已被卸下，上挑只有 2 伤，不当「重击」用
@@ -500,15 +503,17 @@ public class BattleAutoPlayer : MonoBehaviour
         {
             _nextAttackTime = Time.time + attackInterval;
             _usedHeavyThisWave = true;
-            _input.SubmitGestureForDebug(MoveGesture.SwipeHorizontal, 0, -1, CenterScreenPoint(), true, 0f);
-            _attackCount++;
-            return;
+            if (_input.SubmitGestureForDebug(MoveGesture.SwipeHorizontal, 0, -1, CenterScreenPoint(), true, 0f))
+            {
+                _attackCount++;
+                return;
+            }
         }
 
         // 默认：点一下（戳击 / 招式表的连招起手）
         _nextAttackTime = Time.time + attackInterval;
-        _input.SubmitGestureForDebug(MoveGesture.Tap, 0, column, CenterScreenPoint(), true, 0f);
-        _attackCount++;
+        if (_input.SubmitGestureForDebug(MoveGesture.Tap, 0, column, CenterScreenPoint(), true, 0f))
+            _attackCount++;
     }
 
     /// <summary>
@@ -800,6 +805,26 @@ public class BattleAutoPlayer : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 埋点：属性选卡（2026-11-30）。装备 / 换装走 <see cref="OnEquipmentActionForTelemetry"/>，不重复记。
+    /// </summary>
+    private void OnChoiceSelectedForTelemetry(UpgradeDefinition def)
+    {
+        if (def == null || !UpgradeRewardClassifier.IsAttribute(def)) return;
+        int level = UpgradeEffectManager.Instance != null ? UpgradeEffectManager.Instance.GetUpgradeLevel(def) : 0;
+        LevelTelemetry.LogChoice("attr", def.upgradeId, def.quality.ToString(), level);
+    }
+
+    /// <summary>埋点：装备结果（equip / replace / skip）。</summary>
+    private void OnEquipmentActionForTelemetry(string kind, UpgradeDefinition def, UpgradeDefinition oldDef)
+    {
+        LevelTelemetry.LogChoice(kind,
+            def != null ? def.upgradeId : "",
+            def != null ? def.quality.ToString() : "",
+            def != null ? def.visibleLevel : 0,
+            oldDef != null ? oldDef.upgradeId : null);
+    }
+
     private void OnChoicesReady(IList<UpgradeDefinition> choices)
     {
         _pendingChoices.Clear();
@@ -883,7 +908,12 @@ public class BattleAutoPlayer : MonoBehaviour
         if (_ucm == null)
         {
             _ucm = UpgradeChoiceManager.Instance;
-            if (_ucm != null) _ucm.OnChoicesReady += OnChoicesReady;
+            if (_ucm != null)
+            {
+                _ucm.OnChoicesReady += OnChoicesReady;
+                _ucm.OnChoiceSelected += OnChoiceSelectedForTelemetry;
+                _ucm.OnEquipmentAction += OnEquipmentActionForTelemetry;
+            }
         }
         if (_waves == null)
         {
@@ -909,7 +939,12 @@ public class BattleAutoPlayer : MonoBehaviour
 
     private void Unsubscribe()
     {
-        if (_ucm != null) _ucm.OnChoicesReady -= OnChoicesReady;
+        if (_ucm != null)
+        {
+            _ucm.OnChoicesReady -= OnChoicesReady;
+            _ucm.OnChoiceSelected -= OnChoiceSelectedForTelemetry;
+            _ucm.OnEquipmentAction -= OnEquipmentActionForTelemetry;
+        }
         if (_waves != null)
         {
             _waves.OnWaveStarted -= OnWaveStarted;

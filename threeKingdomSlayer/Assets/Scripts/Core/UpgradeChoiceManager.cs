@@ -102,6 +102,9 @@ public class UpgradeChoiceManager : MonoBehaviour
     // ── 事件（供 UI 订阅）──
     public System.Action<List<UpgradeDefinition>> OnChoicesReady;
     public System.Action<UpgradeDefinition> OnChoiceSelected;
+    /// <summary>装备结果事件（2026-11-30）：kind = equip / replace / skip；参数 = 新变体、被换下的旧装备。
+    /// 内核不引用埋点层，由 Flow 层订阅后自己写实验数据。</summary>
+    public System.Action<string, UpgradeDefinition, UpgradeDefinition> OnEquipmentAction;
     public System.Action OnAllChoicesDone;
 
     public bool IsChoosing => _isChoosing;
@@ -501,6 +504,7 @@ public class UpgradeChoiceManager : MonoBehaviour
         if (result == EquipmentLoadout.EquipResult.Equipped)
         {
             OnChoiceSelected?.Invoke(selected);
+            OnEquipmentAction?.Invoke("equip", selected, null);
             ApplySelectionEffects(selected);
             AdvanceAfterChoice();
             return;
@@ -528,9 +532,11 @@ public class UpgradeChoiceManager : MonoBehaviour
     private void OnReplacementSkipped()
     {
         if (!_awaitingReplacePick) return;
+        var skipped = _pendingReplacementVariant;
         _awaitingReplacePick = false;
         _pendingReplacementVariant = null;
         (_activePopup as IEquipmentReplacePrompt)?.HideReplaceTargets();
+        OnEquipmentAction?.Invoke("skip", skipped, null);
         Debug.Log("[UpgradeChoiceManager] 装备选择已跳过（保留原装备，不发放补偿）");
         AdvanceAfterChoice();
     }
@@ -552,6 +558,7 @@ public class UpgradeChoiceManager : MonoBehaviour
         }
 
         OnChoiceSelected?.Invoke(newVariant);
+        OnEquipmentAction?.Invoke("replace", newVariant, oldDefinition);
         ApplySelectionEffects(newVariant);
         AdvanceAfterChoice();
     }

@@ -298,6 +298,7 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
 
         IsRunning = false;
         _pendingEdge = null;
+        LevelTelemetry.SetContext(0, "");
 
         // 恢复剧情关经验曲线（幂等）：不把无尽曲线带到落地页 / 剧情关。
         if (PlayerState.Instance != null && _previousExpCurve != null)
@@ -784,6 +785,9 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
 
     private void StartNodeBattle()
     {
+        // 埋点上下文（2026-11-30）：每条 wave / battle / choice 事件都带上圈数与节点 id。
+        LevelTelemetry.SetContext(Circle, _currentNodeId);
+
         var sc = StageController.Instance;
         if (sc == null)
         {
