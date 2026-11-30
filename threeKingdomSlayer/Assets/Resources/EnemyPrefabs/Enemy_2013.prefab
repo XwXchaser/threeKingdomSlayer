@@ -53,7 +53,7 @@ MonoBehaviour:
   enemyName: "\u7763\u6218\u9F13\u624B"
   enemyId: 2013
   dropsEquipment: 1
-  maxHealth: 100
+  maxHealth: 260
   occupySlots: 1
   attackSpeed: 0.2
   attackDamage: 0
