@@ -33,7 +33,7 @@ MonoBehaviour:
     healthMultiplier: 1
     bossHealthMultiplier: 0
     attackSpeedMultiplier: 1
-    damageMultiplier: 1
+    damageMultiplier: 0.8
     expMultiplier: 0.74
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
@@ -55,7 +55,7 @@ MonoBehaviour:
     healthMultiplier: 1
     bossHealthMultiplier: 0
     attackSpeedMultiplier: 1
-    damageMultiplier: 1
+    damageMultiplier: 0.8
     expMultiplier: 0.57
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
@@ -80,7 +80,7 @@ MonoBehaviour:
     healthMultiplier: 1
     bossHealthMultiplier: 0
     attackSpeedMultiplier: 1
-    damageMultiplier: 1
+    damageMultiplier: 0.8
     expMultiplier: 0.43
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
@@ -104,7 +104,7 @@ MonoBehaviour:
     healthMultiplier: 1
     bossHealthMultiplier: 0
     attackSpeedMultiplier: 1
-    damageMultiplier: 1
+    damageMultiplier: 0.8
     expMultiplier: 0.5
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
