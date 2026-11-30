@@ -429,14 +429,18 @@ public class BattleAutoPlayer : MonoBehaviour
         //   防御与出招**互斥**（出招中不能防御 / 防御中不能出招）→ 这里先处理防御，再考虑出手。
         if (useDefense)
         {
-            bool windingUp = IsEnemyWindingUp();
+            // 大招无敌期间不防御（本来就不掉血，按防御反而观感冲突）
+            bool invincible = PlayerState.Instance != null && PlayerState.Instance.isInvincible;
+            if (invincible && _defendPressed) ReleaseDefend();
+
+            UpdateThreat();
+            bool threat = !invincible && (_strikeIncoming || _arrowIncoming);
             float guardRatio = GuardRatio();
 
             if (!_defendPressed)
             {
-                // 破防条高时不按（再挡就要破防硬直）；正在出招也照按 —— 会进预输入，
-                // 松手后仍可能兑现（2026-11-30 实测：加“出招中不许按”反而更容易挨打）。
-                if (windingUp && guardRatio < 0.85f && Random.value < defendChance)
+                // 快砍下来 / 箭快飞到才按（不是抬手就按）；破防条高时不按
+                if (threat && guardRatio < 0.85f && Random.value < defendChance)
                 {
                     PressDefend();
                     return;      // 这一帧不出招
@@ -444,8 +448,8 @@ public class BattleAutoPlayer : MonoBehaviour
             }
             else
             {
-                // 破防条快满 → 立即松手让它回落（否则硬直 + 3 秒不能防御）
-                if (guardRatio > 0.85f || Time.time >= _defendReleaseAt || !windingUp)
+                // 破防条快满 / 威胁消失 → 立即松手（否则硬直 + 3 秒不能防御）
+                if (guardRatio > 0.85f || Time.time >= _defendReleaseAt || !threat)
                 {
                     ReleaseDefend();
                     _nextAttackTime = Time.time + 0.1f;
@@ -686,6 +690,41 @@ public class BattleAutoPlayer : MonoBehaviour
     {
         var ps = PlayerState.Instance;
         return ps != null && ps.Guard != null ? ps.Guard.MeterRatio : 0f;
+    }
+
+    // ── 威胁检测（2026-11-30）：快砍下来 / 箭快飞到才挡 ──
+    private float _nextThreatScan;
+    private bool _strikeIncoming;
+    private bool _arrowIncoming;
+
+    /// <summary>
+    /// 每 0.05 秒扫一次：
+    ///   • 敌人攻击是否**快出伤**（TimeToStrike <= 0.25s）—— 不是抬手就挡，是快砍下来才挡；
+    ///   • 是否有箭/投掷物**快飞到**（FlightProgress >= 0.7）—— 快飞到才挡。
+    /// </summary>
+    private void UpdateThreat()
+    {
+        if (Time.time < _nextThreatScan) return;
+        _nextThreatScan = Time.time + 0.05f;
+
+        _strikeIncoming = false;
+        CollectEnemies();
+        for (int i = 0; i < _scratch.Count; i++)
+        {
+            var e = _scratch[i];
+            if (e == null || e.state != EnemyState.Attacking) continue;
+            float t = e.TimeToStrike();
+            if (t >= 0f && t <= 0.25f) { _strikeIncoming = true; break; }
+        }
+
+        _arrowIncoming = false;
+        var projectiles = UnityEngine.Object.FindObjectsOfType<EnemyProjectile>();
+        for (int i = 0; i < projectiles.Length; i++)
+        {
+            var p = projectiles[i];
+            if (p == null || p.isQTEProjectile || p.HasArrived) continue;
+            if (p.FlightProgress >= 0.7f) { _arrowIncoming = true; break; }
+        }
     }
 
     /// <summary>充能满就放大招（机器人之前从不放，等于少一条腿）。</summary>

@@ -36,6 +36,11 @@ public class EnemyProjectile : MonoBehaviour
     private bool _fadeCompleted;
     private bool _arrived;
     private float _flightProgress;
+
+    /// <summary>飞行进度（0~1，1 = 已到达玩家）；机器人用它判断“快飞到才挡”。</summary>
+    public float FlightProgress => _flightProgress;
+    /// <summary>是否已经到达（到达后不再需要防御）。</summary>
+    public bool HasArrived => _arrived;
     private float _maxDescentPitch;
     private bool _isDisposing;
     private SpriteRenderer[] _spriteRenderers;
