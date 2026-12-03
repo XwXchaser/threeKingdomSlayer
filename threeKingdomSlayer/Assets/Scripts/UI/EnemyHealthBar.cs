@@ -64,6 +64,10 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
     [Header("精英标记（血条上方 tag）")]
     [Tooltip("精英敌人头顶标签的图标（留空 = 只显示文字，后续有美术直接拖进来）")]
     public Sprite eliteTagSprite;
+    [Tooltip("精英标识**底板**（留空 = 无底板；hud_elite_badge_plate_v1）")]
+    public Sprite eliteTagPlateSprite;
+    [Tooltip("底板相对文字的额外留白（世界单位，左右各一份）")]
+    public float eliteTagPlatePadding = 0.06f;
     [Tooltip("精英标签文字")]
     public string eliteTagText = "精英";
     [Tooltip("精英标签文字颜色（默认金色）")]
@@ -74,6 +78,33 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
     public float eliteTagIconSizeRatio = 0.34f;
     [Tooltip("精英标签在头顶基准上再抬升多少（世界单位）")]
     public float eliteTagLift = 0.45f;
+    // ── 血条美术（2026-12-03）──
+    // 留空时完全回到原来的程序化外观（Quad Mesh），不影响旧关卡。
+    [Header("血条美术（留空 = 程序化外观）")]
+    [Tooltip("外框精灵；导入设置里带九宫格 border（hud_enemy_health_frame_v1）")]
+    public Sprite frameSprite;
+    [Tooltip("底槽精灵（hud_enemy_health_trough_v1）")]
+    public Sprite troughSprite;
+    [Tooltip("外框 / 底槽的排序层（需高于填充）")]
+    public int frameSortingOrder = 206;
+
+    private SpriteRenderer _frameRenderer;
+    private SpriteRenderer _troughRenderer;
+    private SpriteRenderer _eliteTagPlate;
+    private float _eliteTagPlateScale = 1f;
+
+    /// <summary>填充区的几何：由外框 sprite.border 算出，保证填充永远落在开口里。</summary>
+    private struct BarArea
+    {
+        public float left;
+        public float width;
+        public float centerY;
+        public float height;
+    }
+    private BarArea _fillArea;
+    /// <summary>主血条的实际视觉高度（有美术时 = 外框高，无美术 = barHeight）。</summary>
+    private float _visualHeight;
+
     private float hideTimer;
     private bool created;
     private Vector3 fillOriginPos;
@@ -140,6 +171,7 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         }
 
         var quad = CreateQuadMesh();
+        SetupArtArea();
 
         _cachedYOffset = actualYOffset;
         _enemyTransform = transform;
@@ -158,12 +190,14 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         bgRenderer.sharedMaterial = _barMaterial;
         bgRenderer.sortingOrder = StatusSortingOrder;
         bgRenderer.material.color = new Color(0.05f, 0.05f, 0.05f, 0.75f);
+        // 有底槽美术时，关掉程序化暗底（它的 barHeight 比外框高，会露出外框）
+        if (_troughRenderer != null || frameSprite != null) bgGo.SetActive(false);
 
         // 填充 — 左对齐，通过 position + scale 控制宽度
         var fillGo = new GameObject("Fill");
         fillGo.transform.SetParent(barRoot.transform, false);
-        fillGo.transform.localPosition = new Vector3(-barWidth * 0.5f, 0, -0.01f);
-        fillGo.transform.localScale = new Vector3(barWidth, barHeight, 1f);
+        fillGo.transform.localPosition = new Vector3(_fillArea.left, _fillArea.centerY, -0.01f);
+        fillGo.transform.localScale = new Vector3(_fillArea.width, _fillArea.height, 1f);
         var fillMf = fillGo.AddComponent<MeshFilter>();
         fillMf.sharedMesh = quad;
         fillRenderer = fillGo.AddComponent<MeshRenderer>();
@@ -175,7 +209,9 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         fillRenderer.sortingOrder = StatusSortingOrder + 1;
 
         fillOriginPos = fillGo.transform.localPosition;
-        fillFullWidth = barWidth;
+        fillFullWidth = _fillArea.width;
+
+        CreateFrameRenderers();
 
         _diseaseBar = CreateStatusBar(quad, "DiseaseBar", new Color(0.72f, 0.28f, 0.9f));
         _burnBar = CreateStatusBar(quad, "BurnBar", new Color(0.9f, 0.15f, 0.15f));
@@ -186,9 +222,80 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         barRoot.SetActive(false);
     }
 
+    /// <summary>
+    /// 算填充区与视觉高度：无美术时就是原来的 barWidth × barHeight；
+    /// 有外框时用 sprite 的九宫格 border 推出开口，填充永远落在开口里。
+    /// </summary>
+    private void SetupArtArea()
+    {
+        _fillArea = new BarArea
+        {
+            left = -barWidth * 0.5f,
+            width = barWidth,
+            centerY = 0f,
+            height = barHeight
+        };
+        _visualHeight = barHeight;
+
+        if (frameSprite == null) return;
+
+        float ppu = Mathf.Max(0.0001f, frameSprite.pixelsPerUnit);
+        float spriteW = Mathf.Max(0.0001f, frameSprite.rect.width / ppu);
+        float spriteH = frameSprite.rect.height / ppu;
+        if (spriteW <= 0.0001f || spriteH <= 0.0001f) return;
+
+        float scale = barWidth / spriteW;
+        _visualHeight = spriteH * scale;
+
+        Vector4 b = frameSprite.border;
+        float leftIn = b.x / ppu * scale;
+        float rightIn = b.z / ppu * scale;
+        float bottomIn = b.y / ppu * scale;
+        float topIn = b.w / ppu * scale;
+
+        _fillArea = new BarArea
+        {
+            left = -barWidth * 0.5f + leftIn,
+            width = Mathf.Max(0.0001f, barWidth - leftIn - rightIn),
+            centerY = (bottomIn - topIn) * 0.5f,
+            height = Mathf.Max(0.0001f, _visualHeight - topIn - bottomIn)
+        };
+    }
+
+    /// <summary>建外框与底槽 SpriteRenderer（只在 frameSprite 非空时）。</summary>
+    private void CreateFrameRenderers()
+    {
+        if (frameSprite == null || barRoot == null) return;
+
+        if (troughSprite != null)
+        {
+            var troughGo = new GameObject("Trough");
+            troughGo.transform.SetParent(barRoot.transform, false);
+            float tppu = Mathf.Max(0.0001f, troughSprite.pixelsPerUnit);
+            float tScale = barWidth / Mathf.Max(0.0001f, troughSprite.rect.width / tppu);
+            troughGo.transform.localScale = Vector3.one * tScale;
+            troughGo.transform.localPosition = Vector3.zero;
+            _troughRenderer = troughGo.AddComponent<SpriteRenderer>();
+            _troughRenderer.sprite = troughSprite;
+            _troughRenderer.color = Color.white;
+            _troughRenderer.sortingOrder = frameSortingOrder - 6;
+        }
+
+        var frameGo = new GameObject("Frame");
+        frameGo.transform.SetParent(barRoot.transform, false);
+        float ppu = Mathf.Max(0.0001f, frameSprite.pixelsPerUnit);
+        float scale = barWidth / Mathf.Max(0.0001f, frameSprite.rect.width / ppu);
+        frameGo.transform.localScale = Vector3.one * scale;
+        frameGo.transform.localPosition = Vector3.zero;
+        _frameRenderer = frameGo.AddComponent<SpriteRenderer>();
+        _frameRenderer.sprite = frameSprite;
+        _frameRenderer.color = Color.white;
+        _frameRenderer.sortingOrder = frameSortingOrder;
+    }
+
     private StatusBarVisual CreateStatusBar(Mesh quad, string name, Color color)
     {
-        float height = barHeight * StatusBarHeightMultiplier;
+        float height = _visualHeight * StatusBarHeightMultiplier;
         var root = new GameObject(name);
         root.transform.SetParent(barRoot.transform, false);
 
@@ -376,7 +483,7 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         var pos = fillOriginPos;
         pos.x = fillOriginPos.x + fillWidth * 0.5f;
         fillT.localPosition = pos;
-        fillT.localScale = new Vector3(fillWidth, barHeight, 1f);
+        fillT.localScale = new Vector3(fillWidth, _fillArea.height, 1f);
 
         var t = lowThreshold > 0.001f ? Mathf.Clamp01(percent / lowThreshold) : 1f;
         // 确保 Renderer 使用我们的材质实例（disable/enable 后可能被 Unity 内部重置）
@@ -401,8 +508,8 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         var disease = EnemyStatusRegistry.GetStatus(enemy, EnemyStatusRegistry.Disease);
         var burn = EnemyStatusRegistry.GetStatus(enemy, EnemyStatusRegistry.Burn);
 
-        float statusHeight = barHeight * StatusBarHeightMultiplier;
-        float diseaseY = -(barHeight * 0.5f + StatusBarGap + statusHeight * 0.5f);
+        float statusHeight = _visualHeight * StatusBarHeightMultiplier;
+        float diseaseY = -(_visualHeight * 0.5f + StatusBarGap + statusHeight * 0.5f);
         bool hasDisease = disease.active;
         bool hasBurn = burn.active;
 
@@ -535,6 +642,12 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
         _eliteTagIcon.sortingOrder = StatusSortingOrder + 5;
         iconGo.SetActive(false);
 
+        var plateGo = new GameObject("Plate");
+        plateGo.transform.SetParent(_eliteTagRoot.transform, false);
+        _eliteTagPlate = plateGo.AddComponent<SpriteRenderer>();
+        _eliteTagPlate.sortingOrder = StatusSortingOrder + 4;
+        plateGo.SetActive(false);
+
         _eliteTagRoot.SetActive(false);
     }
 
@@ -551,7 +664,7 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
 
         if (_eliteTagRoot == null) CreateEliteTag();
 
-        bool showIcon = eliteTagSprite != null;
+        bool showIcon = eliteTagSprite != null && eliteTagPlateSprite == null;
         if (_eliteTagIcon != null)
         {
             if (_eliteTagIcon.gameObject.activeSelf != showIcon) _eliteTagIcon.gameObject.SetActive(showIcon);
@@ -578,6 +691,27 @@ public class EnemyHealthBar : MonoBehaviour, IEnemyHealthBarView
             _eliteTagText.transform.localPosition = showIcon
                 ? new Vector3(barWidth * eliteTagIconSizeRatio * 0.35f, 0f, -0.02f)
                 : Vector3.zero;
+        }
+
+        // 底板：按文字实际宽度包住（自适应，不写死尺存）
+        bool hasPlate = eliteTagPlateSprite != null && _eliteTagPlate != null;
+        if (_eliteTagPlate != null)
+        {
+            if (_eliteTagPlate.gameObject.activeSelf != hasPlate) _eliteTagPlate.gameObject.SetActive(hasPlate);
+            if (hasPlate)
+            {
+                if (_eliteTagPlate.sprite != eliteTagPlateSprite) _eliteTagPlate.sprite = eliteTagPlateSprite;
+                float textW = _eliteTagText != null ? _eliteTagText.GetPreferredValues(eliteTagText).x : 0f;
+                float targetW = Mathf.Max(barWidth * 0.3f, textW + eliteTagPlatePadding * 2f);
+                float spriteW = eliteTagPlateSprite.rect.width / Mathf.Max(0.0001f, eliteTagPlateSprite.pixelsPerUnit);
+                float scale = spriteW > 0.0001f ? targetW / spriteW : 1f;
+                if (!Mathf.Approximately(_eliteTagPlateScale, scale))
+                {
+                    _eliteTagPlateScale = scale;
+                    _eliteTagPlate.transform.localScale = Vector3.one * scale;
+                }
+                _eliteTagPlate.transform.localPosition = new Vector3(0f, 0f, -0.03f);
+            }
         }
 
         var head = GetHeadWorldPosition();

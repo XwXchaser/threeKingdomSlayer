@@ -1,0 +1,5 @@
+Do not turn the experience orb into a second portrait frame. Do not omit either the experience orb or the player portrait frame, separate the group into unrelated exploded-view parts, show multiple alternatives, or draw a complete game screen.
+
+Do not change the approved orb frame's main silhouette, mounts, or ornaments. Do not remove the right-side portrait track, put red charge across the portrait center, or spill the experience liquid outside the orb frame. No specific character, face, name, text, number, percentage, EXP label, skill icon, or extra status icon.
+
+Do not imply that the internal liquid, portrait content, and charge must be a permanently fixed single gameplay layer. No dense micro-engraving, oversized animal-head ornaments, sci-fi neon, xianxia, plastic material, blown-out highlights, strong outer glow, tilted perspective, cropped components, title, numbering, grid, watermark, or painted checkerboard.

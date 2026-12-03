@@ -29,8 +29,24 @@ public class FrontItemBar : MonoBehaviour
     private System.Action _onQteTriggered;
     private System.Action _onQteFinished;
     private float _appliedSlotSpacing = float.NaN;
+    private int _visibleSkillCapacity = -1;
 
-    public bool HasAvailableSlot => _itemSlots.Exists(s => s != null && !s.gameObject.activeSelf);
+    public bool HasAvailableSlot
+    {
+        get
+        {
+            var skills = ActiveSkillInventory.Instance;
+            int capacity = skills != null && skills.UsesActiveSkills
+                ? skills.Capacity
+                : ItemInventory.Instance != null ? ItemInventory.Instance.Capacity : 0;
+            for (int i = 0; i < _itemSlots.Count && i < capacity; i++)
+            {
+                var slot = _itemSlots[i];
+                if (slot != null && !_iconEntryIds.ContainsKey(slot)) return true;
+            }
+            return false;
+        }
+    }
 
     /// <summary>
     /// **教学用**：取某个主动技能槽的屏幕坐标（<paramref name="upgradeId"/> 留空 = 第一个主动技能槽）。
@@ -170,6 +186,7 @@ public class FrontItemBar : MonoBehaviour
             ActiveSkillInventory.Instance.OnSkillsChanged += RefreshItemSlots;
             ActiveSkillInventory.Instance.OnCooldownsChanged += RefreshActiveSkillCooldowns;
         }
+        TalentTreeState.OnChanged += RefreshItemSlots;
         RefreshItemSlots();
 
         if (ActiveSkillInventory.Instance == null || !ActiveSkillInventory.Instance.UsesActiveSkills)
@@ -180,6 +197,11 @@ public class FrontItemBar : MonoBehaviour
     {
         if (!Mathf.Approximately(_appliedSlotSpacing, _slotSpacing))
             LayoutSlots();
+
+        // 英雄配置在 HUD 初始化后才可用时，也要按实际开放容量补齐空槽。
+        var skills = ActiveSkillInventory.Instance;
+        if (skills != null && skills.UsesActiveSkills && skills.Capacity != _visibleSkillCapacity)
+            RefreshActiveSkillSlots();
 
         if (_qteController != null) return;
         _qteController = Object.FindObjectOfType<QTEController>();
@@ -194,6 +216,7 @@ public class FrontItemBar : MonoBehaviour
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        TalentTreeState.OnChanged -= RefreshItemSlots;
         if (ItemInventory.Instance != null)
             ItemInventory.Instance.OnInventoryChanged -= RefreshItemSlots;
         if (ActiveSkillInventory.Instance != null)
@@ -314,15 +337,27 @@ public class FrontItemBar : MonoBehaviour
         _itemIcons.Clear();
         _iconEntryIds.Clear();
         _itemSlotAssignments.Clear();
+        _cooldownStates.Clear();
 
         var inventory = ActiveSkillInventory.Instance;
         int capacity = inventory != null ? inventory.Capacity : 0;
+        _visibleSkillCapacity = capacity;
         for (int i = 0; i < _itemSlots.Count; i++)
         {
             var slot = _itemSlots[i];
             if (slot == null) continue;
             slot.OnClicked -= OnItemIconClicked;
-            slot.ResetSlot();
+            slot.SetActiveButtonPressed(false);
+            if (i < capacity)
+            {
+                // 已开放空槽使用主动键外观，但不允许触发技能。
+                slot.ShowEmpty(_skillFrame);
+                slot.SetActiveSlotStyle(true);
+            }
+            else
+            {
+                slot.ResetSlot();
+            }
         }
 
         if (inventory == null) return;

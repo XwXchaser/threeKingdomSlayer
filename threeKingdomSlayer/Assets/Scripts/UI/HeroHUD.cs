@@ -17,6 +17,8 @@ public class HeroHUD : MonoBehaviour, IQteHud
     public Image healthFillLeft;
     [Tooltip("右半块填充：Filled / Horizontal / fillOrigin=Left（贴中心，向右收缩）")]
     public Image healthFillRight;
+    [Tooltip("勾上 = 只用 healthFillLeft 作**左→右**单条填充（新美术 hud_player_health_fill_v1）；不勾 = 保持左右向中间收缩")]
+    public bool useSingleHealthFill;
     public TMP_Text healthText;
     public Image healthBottomImage;
     public Image healthFrameImage;
@@ -199,10 +201,18 @@ public class HeroHUD : MonoBehaviour, IQteHud
 
     public void SetHealth(float current, float max, int shieldAmount = 0)
     {
-        // 血条「两侧向中间收缩」：左右两块镜像填充，fillAmount 同步 = hp/max
         float ratio = max > 0f ? Mathf.Clamp01(current / max) : 0f;
-        if (healthFillLeft != null) healthFillLeft.fillAmount = ratio;
-        if (healthFillRight != null) healthFillRight.fillAmount = ratio;
+        if (useSingleHealthFill)
+        {
+            // 新美术：一条通栏填充，从左往右伸缩
+            if (healthFillLeft != null) healthFillLeft.fillAmount = ratio;
+        }
+        else
+        {
+            // 旧表现：血条「两侧向中间收缩」，左右两块镜像填充，fillAmount 同步 = hp/max
+            if (healthFillLeft != null) healthFillLeft.fillAmount = ratio;
+            if (healthFillRight != null) healthFillRight.fillAmount = ratio;
+        }
         HealthInitialized = true;
         if (healthText != null && healthText.gameObject.activeSelf)
         {

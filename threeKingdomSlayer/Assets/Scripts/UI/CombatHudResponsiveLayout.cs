@@ -26,8 +26,8 @@ public class CombatHudResponsiveLayout : MonoBehaviour
     // ── 设计坐标常量（文档 §2.1 / §2.5） ──
     public const float DesignWidth = 960f;
     public const float DesignHeight = 1920f;
-    /// <summary>底部包围盒顶（设计坐标；防御键顶部约 699.5）。</summary>
-    public const float BottomEnvelopeTop = 700f;
+    /// <summary>底部包围盒顶（设计坐标，按参考图宽度归一化）。</summary>
+    public const float BottomEnvelopeTop = 525f;
     /// <summary>顶部包围盒底（设计坐标；Boss 状态行下边约距顶 239.5）。</summary>
     public const float TopEnvelopeBottom = 240f;
 
@@ -53,20 +53,22 @@ public class CombatHudResponsiveLayout : MonoBehaviour
         }
     }
 
-    // ── 文档 §3 设计坐标表（唯一数字来源；不要按旧贴图原生尺寸改这里） ──
-    public static readonly DesignBox HeroPortraitBox = new DesignBox("H 玩家头像/大招", 158f, 223f, 210f, 210f);
-    public static readonly DesignBox LevelOrbBox = new DesignBox("L 经验球", 92f, 419f, 115f, 115f);
-    public static readonly DesignBox LevelOrbBadgeBox = new DesignBox("LB 经验球角标（预留，无对象）", 136f, 483f, 46f, 46f);
-    public static readonly DesignBox Weapon1Box = new DesignBox("W1 武装槽 1", 240f, 494f, 121f, 121f);
-    public static readonly DesignBox Weapon2Box = new DesignBox("W2 武装槽 2", 316f, 361f, 130f, 130f);
-    public static readonly DesignBox ShadowSourceBox = new DesignBox("S 暗源位置（预留，无对象）", 103f, 566f, 160f, 81f);
-    public static readonly DesignBox RewardCountBox = new DesignBox("R 装备奖励次数（预留，无对象）", 382f, 481f, 104f, 43f);
-    public static readonly DesignBox DefenseBox = new DesignBox("D 防御键", 480f, 630f, 139f, 139f);
-    public static readonly DesignBox PassiveRowBox = new DesignBox("A 饰品排容器（A1..A4 包围盒）", 647.5f, 311f, 461f, 100f);
-    public static readonly DesignBox HealthBarBox = new DesignBox("HP 玩家生命条", 608f, 181f, 647f, 59f);
-    public static readonly DesignBox Status1Box = new DesignBox("HS1 玩家状态 1（预留，无对象）", 105f, 58f, 52f, 54f);
-    public static readonly DesignBox Status2Box = new DesignBox("HS2 玩家状态 2（预留，无对象）", 165f, 58f, 53f, 54f);
-    public static readonly DesignBox Status3Box = new DesignBox("HS3 玩家状态 3（预留，无对象）", 224f, 58f, 53f, 54f);
+    // 2026-12-02：依据 HUD 权威图(1024×1536)按宽度映射至 960 设计单位。
+    // 靠底控件的 y=(1536-参考图y)*960/1024；避免先按高度映射又按宽度缩放。
+    // 尺寸是视觉/交互盒，实际 Sprite 中的透明留白在场景子 Image 上独立对齐。
+    public static readonly DesignBox HeroPortraitBox = new DesignBox("H 玩家头像/大招", 159.4f, 163.1f, 210f, 210f);
+    public static readonly DesignBox LevelOrbBox = new DesignBox("L 经验球", 84f, 354f, 100f, 100f);
+    public static readonly DesignBox LevelOrbBadgeBox = new DesignBox("LB 经验球角标（预留，无对象）", 136f, 362.25f, 46f, 46f);
+    public static readonly DesignBox Weapon1Box = new DesignBox("W1 武装槽 1", 240f, 400f, 169f, 169f);
+    public static readonly DesignBox Weapon2Box = new DesignBox("W2 武装槽 2", 330f, 250f, 160f, 160f);
+    public static readonly DesignBox ShadowSourceBox = new DesignBox("S 暗源位置（预留，无对象）", 103f, 424.5f, 160f, 81f);
+    public static readonly DesignBox RewardCountBox = new DesignBox("R 装备奖励次数（预留，无对象）", 382f, 360.75f, 104f, 43f);
+    public static readonly DesignBox DefenseBox = new DesignBox("D 防御键", 480f, 472.5f, 150f, 150f);
+    public static readonly DesignBox PassiveRowBox = new DesignBox("A 饰品排容器（A1..A4 包围盒）", 647.35f, 238.13f, 463.1f, 107f);
+    public static readonly DesignBox HealthBarBox = new DesignBox("HP 玩家生命条", 608f, 135.75f, 647f, 59f);
+    public static readonly DesignBox Status1Box = new DesignBox("HS1 玩家状态 1（预留，无对象）", 105f, 43.5f, 52f, 54f);
+    public static readonly DesignBox Status2Box = new DesignBox("HS2 玩家状态 2（预留，无对象）", 165f, 43.5f, 53f, 54f);
+    public static readonly DesignBox Status3Box = new DesignBox("HS3 玩家状态 3（预留，无对象）", 224f, 43.5f, 53f, 54f);
     public static readonly DesignBox PauseBox = new DesignBox("P 暂停", 79f, 102f, 91f, 93f, true);
     public static readonly DesignBox BossBarBox = new DesignBox("B Boss 血槽（容器）", 454f, 142f, 616f, 52f, true);
     public static readonly DesignBox BossNameBox = new DesignBox("BN Boss 名称/架势（预留，无对象）", 505f, 73f, 503f, 55f, true);
@@ -75,13 +77,13 @@ public class CombatHudResponsiveLayout : MonoBehaviour
     public static readonly DesignBox BossStatus2Box = new DesignBox("BS2 Boss 状态 2（预留，无对象）", 308f, 213f, 53f, 53f, true);
     public static readonly DesignBox BossStatus3Box = new DesignBox("BS3 Boss 状态 3（预留，无对象）", 368f, 213f, 53f, 53f, true);
 
-    /// <summary>A1..A4（中心 467/587/707/828，100×100）。</summary>
+    /// <summary>A1..A4：按参考图框体中心和宽度归一化，107 为控件盒尺寸。</summary>
     public static readonly DesignBox[] PassiveSlotBoxes =
     {
-        new DesignBox("A1 饰品槽 1", 467f, 311f, 100f, 100f),
-        new DesignBox("A2 饰品槽 2", 587f, 311f, 100f, 100f),
-        new DesignBox("A3 饰品槽 3", 707f, 311f, 100f, 100f),
-        new DesignBox("A4 饰品槽 4", 828f, 311f, 100f, 100f),
+        new DesignBox("A1 饰品槽 1", 466.9f, 238.13f, 107f, 107f),
+        new DesignBox("A2 饰品槽 2", 587.8f, 238.13f, 107f, 107f),
+        new DesignBox("A3 饰品槽 3", 704.1f, 238.13f, 107f, 107f),
+        new DesignBox("A4 饰品槽 4", 827.8f, 238.13f, 107f, 107f),
     };
 
     /// <summary>当前没有对应对象的预留区（只参与诊断，不创建占位对象、不新增数据语义）。</summary>

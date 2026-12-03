@@ -42,6 +42,7 @@ public class PassiveSkillRow : MonoBehaviour
     /// <summary>本局已获得的被动（按获得顺序）。</summary>
     private readonly List<UpgradeAcquired> _passives = new List<UpgradeAcquired>();
     private int _lastSignature = -1;
+    private int _lastCapacity = -1;
 
     private void Awake()
     {
@@ -70,11 +71,13 @@ public class PassiveSkillRow : MonoBehaviour
         if (player == null) return;
 
         int signature = ComputeSignature(player);
-        if (signature == _lastSignature) return;
+        int capacity = AccessoryLoadout.Capacity;
+        if (signature == _lastSignature && capacity == _lastCapacity) return;
         _lastSignature = signature;
+        _lastCapacity = capacity;
 
         CollectPassives(player);
-        FillSlots();
+        FillSlots(capacity);
     }
 
     /// <summary>
@@ -133,10 +136,11 @@ public class PassiveSkillRow : MonoBehaviour
         return string.IsNullOrEmpty(def.statId);
     }
 
-    private void FillSlots()
+    private void FillSlots(int capacity)
     {
         int slotCount = _slots != null ? _slots.Length : 0;
         int shown = Mathf.Min(_passives.Count, slotCount);
+        int visible = Mathf.Min(slotCount, Mathf.Max(capacity, shown));
 
         for (int i = 0; i < slotCount; i++)
         {
@@ -150,8 +154,7 @@ public class PassiveSkillRow : MonoBehaviour
                 if (slot.icon != null)
                 {
                     slot.icon.sprite = passive.definition.icon;
-                    // 空槽时图标是**禁用**的（黄色棱形槽的惯例）→ 填内容时必须打开；
-                    // 但个别升级资产**没配图标** → 直接开 Image 会画成白框，宁可留空。
+                    // 没配图标的装备不启用 Image，避免显示纯色方块。
                     slot.icon.enabled = passive.definition.icon != null;
                 }
                 if (slot.level != null)
@@ -160,6 +163,17 @@ public class PassiveSkillRow : MonoBehaviour
                     if (passive.currentLevel > 1) slot.level.ShowNumber(passive.currentLevel);
                     else slot.level.Clear();
                 }
+            }
+            else if (i < visible)
+            {
+                // 已开放但未占用：保留槽体，只清除图标与等级。
+                if (slot.icon != null)
+                {
+                    slot.icon.sprite = null;
+                    slot.icon.enabled = false;
+                }
+                if (slot.level != null) slot.level.Clear();
+                slot.root.gameObject.SetActive(true);
             }
             else
             {

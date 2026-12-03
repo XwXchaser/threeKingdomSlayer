@@ -248,7 +248,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   barWidth: 1
   barHeight: 0.2
-  yOffset: 35.277855
+  yOffset: 0
   displayDuration: 2
   highColor: {r: 0.2, g: 0.8, b: 0.2, a: 1}
   lowColor: {r: 0.9, g: 0.2, b: 0.2, a: 1}
@@ -258,11 +258,16 @@ MonoBehaviour:
   atkBuffIconGap: 0.12
   atkBuffIconLift: 0.06
   eliteTagSprite: {fileID: 0}
+  eliteTagPlateSprite: {fileID: 21300000, guid: 7fa99fa5f560b3c478d817472c236045, type: 3}
+  eliteTagPlatePadding: 0.06
   eliteTagText: "\u7CBE\u82F1"
   eliteTagColor: {r: 1, g: 0.78, b: 0.25, a: 1}
   eliteTagFontSize: 3.5
   eliteTagIconSizeRatio: 0.34
-  eliteTagLift: 0.45
+  eliteTagLift: 0.75
+  frameSprite: {fileID: 21300000, guid: 415c5f3930c96314384fabeea59de35e, type: 3}
+  troughSprite: {fileID: 21300000, guid: a37e4abab813ecc4dadc0805bd3ea276, type: 3}
+  frameSortingOrder: 206
 --- !u!95 &8692900140822615901
 Animator:
   serializedVersion: 6

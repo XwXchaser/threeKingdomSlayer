@@ -152,36 +152,43 @@ public class BossHealthUI : MonoBehaviour
         }
     }
 
+    private const float StatusRowGap = 4f;
+
     private void LayoutDotBars(bool hasDisease, bool hasBurn)
     {
         if (poiseFill == null) return;
 
         var poiseRect = poiseFill.rectTransform;
-        float rowHeight = poiseRect.rect.height;
-        if (rowHeight <= 0f) return;
+        Vector2 size = poiseRect.rect.size;
+        if (size.y <= 0f) return;
 
-        Vector2 firstRowPosition = poiseRect.anchoredPosition + Vector2.down * rowHeight;
-        LayoutDotBar(diseaseFill, firstRowPosition);
-        LayoutDotBar(burnFill, hasDisease ? firstRowPosition + Vector2.down * rowHeight : firstRowPosition);
+        Vector2 firstRowPosition = new Vector2(
+            poiseRect.anchoredPosition.x,
+            poiseRect.anchoredPosition.y - size.y - StatusRowGap);
+        LayoutDotBar(diseaseFill, firstRowPosition, size);
+        LayoutDotBar(burnFill, hasDisease
+            ? new Vector2(firstRowPosition.x, firstRowPosition.y - size.y - StatusRowGap)
+            : firstRowPosition, size);
 
         if (diseaseLayersText != null && hasDisease)
         {
             var textRect = diseaseLayersText.rectTransform;
-            textRect.anchoredPosition = new Vector2(
-                firstRowPosition.x - poiseRect.rect.width * 0.5f - 6f,
-                firstRowPosition.y);
+            textRect.anchorMin = new Vector2(0.5f, 1f);
+            textRect.anchorMax = new Vector2(0.5f, 1f);
+            textRect.pivot = new Vector2(0.5f, 0.5f);
+            textRect.anchoredPosition = new Vector2(-size.x * 0.5f - 16f, firstRowPosition.y);
         }
     }
 
-    private static void LayoutDotBar(Image bar, Vector2 anchoredPosition)
+    private static void LayoutDotBar(Image bar, Vector2 anchoredPosition, Vector2 size)
     {
         if (bar == null) return;
 
         var rect = bar.rectTransform;
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(0f, 1f);
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
         rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(292f, -22f);
+        rect.sizeDelta = size;
         rect.anchoredPosition = anchoredPosition;
     }
 

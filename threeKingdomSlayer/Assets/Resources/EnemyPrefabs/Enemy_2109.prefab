@@ -366,8 +366,16 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2221974472477629242, guid: 80c5e561a39dbc8419bc811e940055ff, type: 3}
       propertyPath: yOffset
-      value: 35.277855
+      value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2221974472477629242, guid: 80c5e561a39dbc8419bc811e940055ff, type: 3}
+      propertyPath: eliteTagLift
+      value: 0.75
+      objectReference: {fileID: 0}
+    - target: {fileID: 2221974472477629242, guid: 80c5e561a39dbc8419bc811e940055ff, type: 3}
+      propertyPath: eliteTagPlateSprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 7fa99fa5f560b3c478d817472c236045, type: 3}
     - target: {fileID: 3042528735547855719, guid: 80c5e561a39dbc8419bc811e940055ff, type: 3}
       propertyPath: m_Sprite
       value: 

@@ -1,0 +1,1 @@
+character, portrait, face, inner fill block, charge liquid, second arc, missing or broken arc, arc detached from frame, text, numbers, progress bar, extra ornaments, asymmetry, distortion, three-quarter view, perspective, floor, cast shadow, outer glow, background color, checkerboard, blur, noise, cropped

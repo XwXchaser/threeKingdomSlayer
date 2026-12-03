@@ -1,0 +1,11 @@
+Use the third row of image 1 (the Boss health HUD) as the sole design reference and produce one clean transparent production asset containing exactly two clearly separated frames drawn in the same material family.
+
+Upper frame, the larger one: the Boss main health-bar frame. Keep the reference's end-cap shape, count of rim layers, warm metal highlights and dark iron value relationship. Both long edges straight with an identical border width along the whole middle section, end caps mirror-symmetric, so it survives horizontal nine-slice stretching. Leave the central span open and transparent: no trough, no red fill, no name, no text, no backing pattern.
+
+Lower frame, clearly thinner: an auxiliary track frame meant for a single shallow progress row (poise / status). Same material family, noticeably shallower and simpler, small symmetric end caps, straight long edges, transparent center, and the same constant border-width discipline so it can also be nine-slice stretched.
+
+Leave a generous transparent gap between the two frames; they must not touch, overlap, share an edge or share a bracket. Everything outside both frames is genuinely transparent.
+
+Compose the two frames horizontally centered: the main frame in the upper half spanning roughly ninety percent of the canvas width, the thin auxiliary frame below it at about one third of the main frame's height, both with generous transparent margins and both fully inside the canvas. Front view, no perspective, no tilt.
+
+Style: clean hard edges, a limited number of flat value steps, controlled warm gold-copper edging against dark iron. No photoreal metal reflections, no continuous gradients, no outer glow, no cast shadow, no background of any kind.

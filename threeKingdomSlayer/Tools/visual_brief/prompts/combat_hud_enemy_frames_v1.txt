@@ -1,0 +1,11 @@
+Use the second row (normal enemy HUD) and the fourth row (elite enemy HUD) of image 1 as design references and produce one clean transparent production asset containing exactly two clearly separated parts from the same material family.
+
+Upper part: a short overhead health-bar frame for enemies. Keep the family's palette and edging, but the body is smaller and simpler than the player bar; both long edges straight with an identical border width along the middle, short symmetric end caps, fully transparent center with no trough and no fill. It will be displayed very small above an enemy's head, so ornament must be minimal and the silhouette must read instantly.
+
+Lower part, clearly detached: an independent elite badge plate. A small near-square plate with the same family's edging and a little warm gold highlight, flat in the middle so a runtime label can sit on it, but with no text, symbol, number or icon drawn. It must not share the bar silhouette, must not contain a bar shape and must carry no health ticks.
+
+Leave a generous transparent gap between the two parts; they must not touch, overlap or share an edge. Everything outside both parts is genuinely transparent.
+
+Compose both parts centered: the short bar in the upper half spanning roughly sixty percent of the canvas width with a shallow height, the badge below it at a size close to that bar's height, both fully inside the canvas with generous transparent margins. Front view, no perspective, no tilt.
+
+Style: clean hard edges, a limited number of flat value steps, controlled warm gold-copper edging against dark iron. No photoreal metal reflections, no continuous gradients, no outer glow, no cast shadow, no background of any kind.

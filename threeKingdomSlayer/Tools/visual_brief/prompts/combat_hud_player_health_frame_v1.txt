@@ -1,0 +1,9 @@
+Use the topmost row of image 1 (the player health HUD) as the sole design reference and redraw only its outer casing and end caps as one clean transparent production asset: the frame of a runtime-resizable health trough.
+
+Keep the reference's overall thickness, end-cap silhouette, count of rim layers, placement of warm metal highlights and the light-to-dark rhythm of the dark iron surfaces. In this asset the frame is one long horizontal bar: both long edges must be perfectly straight and keep an identical border width along the entire middle section, and the left and right end caps must be mirror-symmetric and structurally complete, so the piece survives horizontal nine-slice stretching without distortion.
+
+The health opening inside the frame, and everything outside the frame, must be genuinely transparent: no trough plate, no dark backing, no red fill, no liquid, no ticks, marks, numbers, text, percentages or icons, and no decorative inner lining left inside the opening.
+
+Compose the single frame horizontally centered, spanning roughly ninety percent of the canvas width while its height occupies only a small fraction of the canvas height, leaving a generous uniform transparent margin above and below. Front view, no perspective, no tilt.
+
+Style: clean hard edges, a limited number of flat value steps, controlled warm gold-copper edging against dark iron. No photoreal metal reflections, no continuous gradients, no outer glow, no cast shadow, no background of any kind.

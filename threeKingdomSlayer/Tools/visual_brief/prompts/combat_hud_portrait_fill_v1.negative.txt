@@ -1,0 +1,1 @@
+frame, side arc, ornaments, horizontal or diagonal fill, gradient haze, outer glow, spilling outside the opening, round or irregular outline, text, numbers, cast shadow, background color, blur, noise, cropped

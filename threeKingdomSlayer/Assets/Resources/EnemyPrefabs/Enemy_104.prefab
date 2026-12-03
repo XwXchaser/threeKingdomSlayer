@@ -381,11 +381,16 @@ MonoBehaviour:
   atkBuffIconGap: 0.12
   atkBuffIconLift: 0.06
   eliteTagSprite: {fileID: 0}
+  eliteTagPlateSprite: {fileID: 0}
+  eliteTagPlatePadding: 0.06
   eliteTagText: "\u7CBE\u82F1"
   eliteTagColor: {r: 1, g: 0.78, b: 0.25, a: 1}
   eliteTagFontSize: 3.5
   eliteTagIconSizeRatio: 0.34
   eliteTagLift: 0.45
+  frameSprite: {fileID: 0}
+  troughSprite: {fileID: 0}
+  frameSortingOrder: 206
 --- !u!114 &7928693510256076554
 MonoBehaviour:
   m_ObjectHideFlags: 0
