@@ -95,6 +95,8 @@ using UnityEngine;
             {
                 var cfg = activeSkill.diseaseLevels[nextLevel - 1];
                 desc = desc.Replace("{0}", cfg.totalDamage.ToString());
+                desc = desc.Replace("{1}", cfg.durationSeconds.ToString());
+                desc = desc.Replace("{2}", "其他敌人");
             }
             else if (activeSkill.activeEffectType == ActiveSkillEffectType.Wave && activeSkill.waveLevels != null && nextLevel <= activeSkill.waveLevels.Count)
             {

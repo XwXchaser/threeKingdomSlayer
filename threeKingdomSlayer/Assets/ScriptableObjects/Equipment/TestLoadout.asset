@@ -13,7 +13,5 @@ MonoBehaviour:
   m_Name: TestLoadout
   m_EditorClassIdentifier: 
   enabled: 1
-  accessories:
-  - {fileID: 11400000, guid: 3dad0f445f1fe04418cd3356d63abfd3, type: 2}
-  - {fileID: 11400000, guid: 4edc485bbf60e604b8edaa79e223f9e7, type: 2}
+  accessories: []
   armaments: []

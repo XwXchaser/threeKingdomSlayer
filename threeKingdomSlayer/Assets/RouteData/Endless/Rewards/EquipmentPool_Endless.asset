@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 627b5c7cf1efd16458767f0a05f96506, type: 3}
+  m_Name: EquipmentPool_Endless
+  m_EditorClassIdentifier: 
+  variants:
+  - variant: {fileID: 11400000, guid: 6c0f2f4854ee0244daeac817f4cb828a, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 816003061359be249b01f65aea7a3fae, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 1a1d2c13de246f34dbe94e8e46ceb6af, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 6d5a56942b0b68a488b7dd0d90501abb, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 7e1601549925edc48a6e05431f812d56, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 184ddf13aae305e45ae9f92f2feba541, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: ad8f6c8edfab32b4d83f251559d240d7, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 894de3689a6692f41be5c5cf47b960a3, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 4edc485bbf60e604b8edaa79e223f9e7, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: f7d7212c03f2ce64e808d4f81a37b6db, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 43e7448ea7cbcd441b5d4368aa0b769c, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: b09e979e01812884ca6659c5d5c178fb, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: cd1b0ac15f1b14a4a9788eb76dd4bf6b, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: c64ad40411317774082a5ae2a2f6b29e, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 9681ed23242f86c4098f609c64af9b37, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 2cd8fac4b3570054fb9b36c37647be33, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 3d23a999b9537b944aa77b81919ef2bb, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 463a87da5d4b234448992dcbc2ed209d, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 2bf3d81366960844f93f4b3c7bc3bf3e, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 4a4edbcfcc45f0d44b262b634c173cc0, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 9295cb4530e5e3747bba455a32d73ce4, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 27cf906789e3c76419325b9890ad6aa8, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: fa980245b863cad49b99da2464763579, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 89e26d3b4829ca74bb44cad99b93422e, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: dda48a1872aee684482be7d41af80fbd, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 166fd8d06d95ff649b08fb2c2059a566, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 12ae77e8c72466d46847f32754501b6d, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 07f0cdb73a8fac34b86bd12f17d750e9, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 8f6d1ee5939201c479540474fcb28c1e, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: e2ebaa7e23eaa1c4b85d4483fad02fdf, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: d9720592c0012104c95c6055a4122b81, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 2493d8e753f0bc443badb2df16984615, type: 2}
+    tier: 1
+    weight: 100
+  - variant: {fileID: 11400000, guid: 41654b70962399c40837bfdef9584482, type: 2}
+    tier: 1
+    weight: 100
+  stages:
+  - label: "\u9ED8\u8BA4\uFF08\u5168\u5708\u6570 / \u4EC5 1 \u6863\uFF0C\u5F85\u7528\u6237\u586B\u5199\u6B63\u5F0F\u5206\u6BB5\uFF09"
+    minCircle: 1
+    maxCircle: 0
+    tierWeights:
+    - tier: 1
+      weight: 1
+  luckFineWeightPerPoint: 1
+  luckLegendaryWeightPerPoint: 0.5

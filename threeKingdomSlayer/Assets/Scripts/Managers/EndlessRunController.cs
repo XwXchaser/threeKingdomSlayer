@@ -115,6 +115,13 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
              "留空 / 节点没配 = 回退到剧情关节点自己的第一张 battleConfig。")]
     public EndlessContentTable contentTable;
 
+    [Header("无尽专用装备池")]
+    [Tooltip("无尽模式使用的影之武装与饰品池；留空时沿用场景原装备池。结束无尽时恢复原引用。")]
+    public EquipmentPoolConfig endlessEquipmentPool;
+    private EquipmentPoolConfig _previousEquipmentPool;
+    private UpgradeChoiceManager _equipmentPoolOwner;
+    private bool _hasPreviousEquipmentPool;
+
     [Header("无尽箱子（2026-11-30）")]
     [Tooltip("无尽关每波刷新的可破坏箱子预制体（留空 = 不刷）。")]
     public GameObject cratePrefab;
@@ -215,6 +222,7 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
     private void OnDestroy()
     {
         // 无尽关没正常结束就销毁（切场景 / 退出）时也要注销，避免留下失效的圈数来源。
+        RestoreEquipmentPool();
         UpgradeChoiceManager.Instance?.ClearCircleSource(this);
         EquipmentDropTestMode.ForceAllDrops = false;
         if (Instance == this) Instance = null;
@@ -258,6 +266,7 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         }
 
         ResetRunState();
+        ApplyEndlessEquipmentPool();
 
         _runStartRealtime = Time.unscaledTime;
         _nodesVisited = 0;
@@ -302,12 +311,40 @@ public class EndlessRunController : MonoBehaviour, IEndlessCircleSource
         }
     }
 
+    private void ApplyEndlessEquipmentPool()
+    {
+        if (endlessEquipmentPool == null) return;
+        var owner = UpgradeChoiceManager.Instance;
+        if (owner == null)
+        {
+            Debug.LogError("[Endless] 已配置无尽装备池，但找不到 UpgradeChoiceManager，无法切换奖励池");
+            return;
+        }
+
+        _equipmentPoolOwner = owner;
+        _previousEquipmentPool = owner.equipmentPoolConfig;
+        _hasPreviousEquipmentPool = true;
+        owner.equipmentPoolConfig = endlessEquipmentPool;
+    }
+
+    private void RestoreEquipmentPool()
+    {
+        if (!_hasPreviousEquipmentPool) return;
+        // 不覆盖其他系统在本局期间有意切换的引用。
+        if (_equipmentPoolOwner != null && _equipmentPoolOwner.equipmentPoolConfig == endlessEquipmentPool)
+            _equipmentPoolOwner.equipmentPoolConfig = _previousEquipmentPool;
+        _equipmentPoolOwner = null;
+        _previousEquipmentPool = null;
+        _hasPreviousEquipmentPool = false;
+    }
+
     /// <summary>结束一局（玩家主动退出或战败）。</summary>
     public void EndRun(bool byDeath)
     {
         if (!IsRunning) return;
         Unsubscribe();
         UpgradeChoiceManager.Instance?.ClearCircleSource(this);
+        RestoreEquipmentPool();
         if (_flow != null) { StopCoroutine(_flow); _flow = null; }
         RouteChoicePanel.HideCurrent();
         _choicePanelOpen = false;

@@ -24,14 +24,14 @@ MonoBehaviour:
     - enemyIds: 0000000000000000000000000000000000000000
     - enemyIds: 000000000000000000000000f403000000000000
     - enemyIds: 0000000000000000000000000000000000000000
-    - enemyIds: 000000000000000000000000f303000000000000
+    - enemyIds: 000000000000000000000000db07000000000000
     - enemyIds: 0000000000000000000000000000000000000000
     - enemyIds: 00000000000000006a0000006a00000000000000
     healthMultiplier: 1
     bossHealthMultiplier: 0
     attackSpeedMultiplier: 1
     damageMultiplier: 1
-    expMultiplier: 2.56
+    expMultiplier: 3.3279998
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
     rushMoveDelay: 0.2
@@ -51,7 +51,7 @@ MonoBehaviour:
     bossHealthMultiplier: 0
     attackSpeedMultiplier: 1
     damageMultiplier: 1
-    expMultiplier: 2.04
+    expMultiplier: 2.826087
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
     rushMoveDelay: 0.2
@@ -70,7 +70,7 @@ MonoBehaviour:
     bossHealthMultiplier: 0
     attackSpeedMultiplier: 1
     damageMultiplier: 1
-    expMultiplier: 2.08
+    expMultiplier: 2.7039998
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
     rushMoveDelay: 0.2
@@ -91,7 +91,7 @@ MonoBehaviour:
     bossHealthMultiplier: 0
     attackSpeedMultiplier: 1
     damageMultiplier: 1
-    expMultiplier: 3.03
+    expMultiplier: 3.939
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
     rushMoveDelay: 0.2
@@ -104,7 +104,7 @@ MonoBehaviour:
     bossHealthMultiplier: 1
     attackSpeedMultiplier: 1
     damageMultiplier: 1
-    expMultiplier: 5
+    expMultiplier: 6.5
     waveTintColor: {r: 1, g: 1, b: 1, a: 1}
     enableDynamicRush: 0
     rushMoveDelay: 0.2

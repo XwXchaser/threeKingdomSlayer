@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:yousandi.cn,2023:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9bf2b0c688767c4792fda72a76ca5ac, type: 3}
+  m_Name: Endless_AxeSmash_Lv3
+  m_EditorClassIdentifier: 
+  category: 4
+  upgradeId: active_axe_smash_endless_lv3
+  displayName: "\u62A1\u65A7\u5288\u780D"
+  descriptionTemplate: "\u4ECE\u5730\u4E0A\u62A1\u8D77\u4E00\u628A\u5927\u65A7\u5288\u780D\uFF1A\u9020\u6210{0}\u4F24\u5BB3\uFF0C**\u65E0\u89C6\u76FE\u724C\u51CF\u4F24**\u5E76\u5FC5\u5B9A\u7834\u76FE\u3002"
+  extraDescriptionTemplate: "\u53C2\u8003\u5F71\u4E4B\u5203\u96F6\u300C\u5DE8\u51F6\u65A7\u300D\uFF1A\u7834\u574F\u578B\u5F71\u4E4B\u6B66\u88C5\uFF0C\u6807\u6CE8\u9AD8\u7834\u76FE\u80FD\u529B\u3002"
+  levelFeatureDescriptions: []
+  rarity: 1
+  maxLevel: 3
+  defaultLevelCap: 0
+  quality: 0
+  kindId: active_axe_smash
+  visibleLevel: 3
+  unlockedByDefault: 1
+  effectType: 
+  statId: 
+  attributeCategory: 0
+  numericLevels: []
+  floatValue: 0
+  intValue: 0
+  secondaryIntValue: 0
+  stringValue: 
+  baseAttackConfig: {fileID: 0}
+  icon: {fileID: 21300000, guid: 9f0a3363135405c45b8e651efad6a3aa, type: 3}
+  phantomLevels: []
+  timedAoeLevels: []
+  timedArrowLevels: []
+  returnWaveLevels: []
+  chainBounceLevels: []
+  cycloneLevels: []
+  arrowVolleyLevels: []
+  reflectShieldLevels: []
+  chargeShockwaveLevels: []
+  chargeAttackShockwaveLevels: []
+  waveLevels: []
+  chargeHitShockwaveLevels: []
+  diseaseLevels: []
+  axeSmashLevels:
+  - damage: 200
+    rangeRows: 2
+    ignoreShieldBlock: 1
+    poiseDamage: 100
+    effectPrefab: {fileID: 7200517310957066831, guid: 09e02dbc2d07a2f4099395b50f42f3ff, type: 3}
+    weaponPrefab: {fileID: 4438465509445186954, guid: 65a8bba3e8c6d7243b2dda32b4f8d886, type: 3}
+    swingClip: {fileID: 8300000, guid: 227a43e90e0b0ba449488bdc6354cda9, type: 3}
+    impactClip: {fileID: 8300000, guid: 08a7a8dc2d94a4244a324a3b226c1c63, type: 3}
+  - damage: 300
+    rangeRows: 3
+    ignoreShieldBlock: 1
+    poiseDamage: 100
+    effectPrefab: {fileID: 7200517310957066831, guid: 09e02dbc2d07a2f4099395b50f42f3ff, type: 3}
+    weaponPrefab: {fileID: 4438465509445186954, guid: 65a8bba3e8c6d7243b2dda32b4f8d886, type: 3}
+    swingClip: {fileID: 8300000, guid: 227a43e90e0b0ba449488bdc6354cda9, type: 3}
+    impactClip: {fileID: 8300000, guid: 470f8dd55025e3f4c8a0c6a6d819c994, type: 3}
+  - damage: 500
+    rangeRows: 4
+    ignoreShieldBlock: 1
+    poiseDamage: 200
+    effectPrefab: {fileID: 7200517310957066831, guid: 09e02dbc2d07a2f4099395b50f42f3ff, type: 3}
+    weaponPrefab: {fileID: 4438465509445186954, guid: 65a8bba3e8c6d7243b2dda32b4f8d886, type: 3}
+    swingClip: {fileID: 8300000, guid: 227a43e90e0b0ba449488bdc6354cda9, type: 3}
+    impactClip: {fileID: 8300000, guid: 08a7a8dc2d94a4244a324a3b226c1c63, type: 3}
+  chainPullLevels: []
+  triggerParam: 0
+  phantomSteps: []
+  useCount: 1
+  gestureId: 
+  cycloneItemConfig:
+    durationSeconds: 0
+    intervalSeconds: 0
+    cooldownSeconds: 0
+    rowCount: 0
+    initialDamage: 0
+    landingDamagePercent: 0
+  prerequisites: []
+  requiredTalentIds: []
+  activeEffectType: 8
+  cooldownLevels:
+  - 8
+  - 7
+  - 6
+  shadowCostLevels: []

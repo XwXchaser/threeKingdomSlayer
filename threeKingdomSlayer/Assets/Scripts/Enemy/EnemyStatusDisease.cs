@@ -13,7 +13,8 @@ using UnityEngine;
 ///   • 总伤害按层数摊到每层，每层再按固定间隔（<see cref="TickInterval"/>）平摊；
 ///   • 再次施加：层数按「叠加 / 取大」规则合并，单跳伤害取较大值，持续时间取较大值，
 ///     剩余跳数重置；
-///   • 敌人死亡时：停掉泡泡，并按「智能扩散 / 左右随机」规则把疾病传给另一个敌人；
+///   • 敌人死亡时：停掉泡泡，并把疾病**直接传给另一个存活、非 BOSS 的敌人**
+///     （2026-12-03 用户口径：只传 1 个、不按距离挑目标、层数可叠加）；
 ///   • BOSS 不扩散；BOSS 在非应战 / QTE 攻击 / 阶段切换期间暂停结算。
 /// </summary>
 public sealed class EnemyStatusDisease : IStatusEffect
@@ -76,7 +77,8 @@ public sealed class EnemyStatusDisease : IStatusEffect
         {
             Debug.Log($"[RouteDiag] DiseaseTick frame={Time.frameCount} enemy={_owner.DebugTag} routeCombat=" + EnemyStatusDoTRules.DescribeRouteCombat());
             // 持续伤害护符（2026-11-26）：每跳读取当前倍率（先算层数，再乘倍率）
-            int tickDmg = Mathf.RoundToInt(_damagePerTick * _layers * AccessoryEffectRuntime.DotMultiplier);
+            // 保留小数，避免低伤害疾病的持续伤害加成被逐跳取整完全抹掉。
+            float tickDmg = _damagePerTick * _layers * AccessoryEffectRuntime.DotMultiplier;
             float hpBefore = _owner.currentHealth;
             Debug.Log($"[Disease] Tick: {_owner.DebugTag} dmg={tickDmg} hpBefore={hpBefore:F1} remaining={_ticksRemaining} layers={_layers}");
             _owner.TakeDamage(tickDmg, DamageType.Pierce, new Color(0.72f, 0.28f, 0.9f),
@@ -123,87 +125,66 @@ public sealed class EnemyStatusDisease : IStatusEffect
             return;
         }
 
-        int column = _owner.columnIndex;
-        int row = _owner.rowIndex;
         int totalDamagePerLayer = _totalDamagePerLayer;
         int durationSeconds = _durationSeconds;
         int layers = _layers;
         bool smartSpread = _smartSpread;
 
-        Debug.Log($"[Disease] HandleOwnerDying: {_owner.DebugTag} totalDmgPerLayer={totalDamagePerLayer} duration={durationSeconds} layers={layers} dmgPerTick={_damagePerTick} ticksRemaining={_ticksRemaining} smartSpread={smartSpread}");
+        Debug.Log($"[Disease] HandleOwnerDying: {_owner.DebugTag} totalDmgPerLayer={totalDamagePerLayer} duration={durationSeconds} layers={layers} dmgPerTick={_damagePerTick} ticksRemaining={_ticksRemaining}");
 
         StopVisual();
         Clear(); // 退订 + 从宿主摘除（扩散要在状态摘除之后做）
 
         if (_owner.isBoss) return;
-        var columnManager = EnemyStatusDoTRules.ResolveColumnManager();
-        if (columnManager == null) return;
 
-        if (smartSpread)
+        // 2026-12-03（用户口径）：不按距离挑目标，直接传给**另一个**敌人（只传 1 个，层数可叠加）。
+        // 旧实现在这里用 col/row 找「左右或后排」/「最近的敌人」，阵型坐标对不上时
+        // 会静默失败（实测 #38(1021) 死亡时一个都没传出去）。
+        _spreadBuffer.Clear();
+        CollectSpreadCandidates(_spreadBuffer);
+        Enemy target = null;
+        int candidateCount = 0;
+        for (int i = 0; i < _spreadBuffer.Count; i++)
         {
-            Enemy target = SelectSpreadTarget(columnManager, column, row);
-            if (target != null)
-                ApplyTo(target, totalDamagePerLayer, durationSeconds, layers, addToExistingLayers: false, smartSpread: true);
+            var other = _spreadBuffer[i];
+            if (other == null || other == _owner) continue;
+            if (other.isBoss || other.state == EnemyState.Dead) continue;
+            candidateCount++;
+            // 洗牌式蓄水池抽样：不依赖阵型/距离，只保证随机挑到已筛过的候选
+            if (Random.Range(0, candidateCount) == 0) target = other;
+        }
+
+        if (target != null)
+        {
+            // addToExistingLayers: true —— 目标已经在病里时直接叠层（用户口径：可叠加）
+            ApplyTo(target, totalDamagePerLayer, durationSeconds, layers, addToExistingLayers: true, smartSpread: smartSpread);
+            Debug.Log($"[Disease] Spread: {_owner.DebugTag} 死亡 → 传给 {target.DebugTag}（候选 {candidateCount} 个，层数叠加）");
         }
         else
         {
-            // 非智能传播：左右有则随机选一，否则选后
-            var left = columnManager.GetEnemyAt(column - 1, row);
-            var right = columnManager.GetEnemyAt(column + 1, row);
-            bool leftValid = left != null && !left.isBoss && left.state != EnemyState.Dead;
-            bool rightValid = right != null && !right.isBoss && right.state != EnemyState.Dead;
-
-            if (leftValid && rightValid)
-                SpreadToIfValid(Random.value < 0.5f ? left : right, totalDamagePerLayer, durationSeconds, layers, smartSpread);
-            else if (leftValid)
-                SpreadToIfValid(left, totalDamagePerLayer, durationSeconds, layers, smartSpread);
-            else if (rightValid)
-                SpreadToIfValid(right, totalDamagePerLayer, durationSeconds, layers, smartSpread);
-            else
-                SpreadToIfValid(columnManager.GetEnemyAt(column, row + 1), totalDamagePerLayer, durationSeconds, layers, smartSpread);
+            Debug.Log($"[Disease] Spread: {_owner.DebugTag} 死亡 → 没有可传目标（候选 {candidateCount} 个）");
         }
     }
 
-    private static void SpreadToIfValid(Enemy target, int totalDamagePerLayer, int durationSeconds, int layers, bool smartSpread)
-    {
-        if (target != null && !target.isBoss && target.state != EnemyState.Dead)
-            ApplyTo(target, totalDamagePerLayer, durationSeconds, layers, addToExistingLayers: false, smartSpread: smartSpread);
-    }
+    private static readonly System.Collections.Generic.List<Enemy> _spreadBuffer = new System.Collections.Generic.List<Enemy>(32);
 
-    /// <summary>智能扩散目标：优先同行（左右），其次其他排；同行内选最近，其他排内选最近。</summary>
-    private static Enemy SelectSpreadTarget(ColumnManager columnManager, int column, int row)
+    /// <summary>
+    /// 收集传染候选：优先用阵型表（一次拿全部敌人），阵型表不可用（路线/无尽等场景）
+    /// 就退回场景里的 Enemy 列表。两条路都拿不到就返回空，由调用方记 0 个。
+    /// </summary>
+    private static void CollectSpreadCandidates(System.Collections.Generic.List<Enemy> buffer)
     {
-        Enemy closestSameRow = null;
-        int closestSameRowDist = int.MaxValue;
-        Enemy closestOtherRow = null;
-        int closestOtherRowDist = int.MaxValue;
-        var allEnemies = columnManager.GetAllEnemies();
-        if (allEnemies == null) { DebugLog.Info("[DiseaseSpread] GetAllEnemies返回null"); return null; }
-
-        DebugLog.Info($"[DiseaseSpread] 扫描{allEnemies.Count}个敌人，源位置(col={column},row={row})");
-        for (int i = 0; i < allEnemies.Count; i++)
+        var columnManager = EnemyStatusDoTRules.ResolveColumnManager();
+        if (columnManager != null)
         {
-            var e = allEnemies[i];
-            if (e == null) continue;
-            if (e.isBoss || e.state == EnemyState.Dead) continue;
-            if (e.columnIndex == column && e.rowIndex == row) continue;
-            int colDist = Mathf.Abs(e.columnIndex - column);
-            int rowDist = Mathf.Abs(e.rowIndex - row);
-            int dist = colDist + rowDist;
-            bool sameRow = e.rowIndex == row;
-            DebugLog.Info($"[DiseaseSpread] 候选: {e.DebugTag} col={e.columnIndex} row={e.rowIndex} dist={dist} sameRow={sameRow}");
-            if (sameRow)
+            var all = columnManager.GetAllEnemies();
+            if (all != null && all.Count > 0)
             {
-                if (dist < closestSameRowDist) { closestSameRowDist = dist; closestSameRow = e; }
-            }
-            else
-            {
-                if (dist < closestOtherRowDist) { closestOtherRowDist = dist; closestOtherRow = e; }
+                buffer.AddRange(all);
+                return;
             }
         }
-        var result = closestSameRow ?? closestOtherRow;
-        DebugLog.Info($"[DiseaseSpread] 结果: {(result != null ? result.DebugTag : "null")} sameRow={closestSameRow != null} pickedSameRowDist={closestSameRowDist} pickedOtherRowDist={closestOtherRowDist}");
-        return result;
+        buffer.AddRange(Object.FindObjectsOfType<Enemy>());
     }
 
     // ── 泡泡表现 ──
