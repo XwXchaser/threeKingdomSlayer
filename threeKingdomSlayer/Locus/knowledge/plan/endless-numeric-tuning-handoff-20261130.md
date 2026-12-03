@@ -10,12 +10,28 @@ aiEditMode: inherit
 
 > 交接目的：把这一轮的**数值口径、真源位置、改动清单、实测数据、已知问题**一次写清，换到别处可以接着做。
 > 设计口径以 `design/endless-difficulty-curve.md` 为准；实测原始数据见 `plan/endless-bot-experiments-20261130.md`；总入口 `plan/endless-demo-handoff-20261129.md`。
+>
+> **回血口径更正（用户确认）**：Boss 给出回复玩家 **25% 最大生命值**的道具；无尽箱子也能回血，回复 **10% 最大生命值**。波次自动回血仍关闭，用户否决过每波回 25%。当前工程 Boss 包子实际飞到玩家后固定回复 20 点，尚不等于上述 25% 道具口径；道具的持有 / 使用时机不在此擅定。无尽箱子当前代码是 50% 概率回 10% 最大生命，否则回 50% 大招充能；是否保留此概率与另一分支，并非本次新确认的规则。
+>
+> **最新体验反馈（用户）**：当前最大问题是节奏不好——玩家操作频繁、需要操作的内容量很大，但获得升级和装备的节奏不够快，Build 也尚未实现。后续分析需把操作负担、有效成长与装备 / Build 形成一起看，不能只按生存轮数或单波时长判断。
+
+---
+
+## 0.0 本轮部署快照（2026-11-30，待用户手动测试）
+
+本节为下文历史数值和波次描述的更正，勿把旧的“每波约 1000 / 每圈 4 箱 / 尚未做变体”当成现状。
+
+- 第一圈 `N1_A`、`E0_A`、`N2_A`、`N3_A` 的经验倍率 ×1.30；N3 第 2 波修正到约 1300 XP。按实际敌人基础经验、无经验加成静态核算，两条路均约 **14296–14300 XP / 17 次升级**；第 2 圈配置经验倍率未调。
+- E0 第 2 波、N2 / N3 第 1 波各把一只 1011 替换成 2011，A / C2 均配置；新增精英放在波次靠后。两条路线每内部圈 **5 名精英与 1 个 Boss = 6 次装备机会**，敌人总数不变。N2 第 4 波 A / C2 连续空排从 3 排压到 2 排。
+- 新增无尽专用 `Assets/RouteData/Endless/Rewards/EquipmentPool_Endless.asset`，**33 个变体、21 个种类**；只在无尽期间切换，结束恢复剧情池。染病 Lv1–5、抡斧 / 持续伤害护符 / 冷却护符 / 霸王手镯 Lv1–3 已入池；所有档位均 1、每个变体权重 100。样板种类因此比单变体种类更常出现，高等级也可早期出现。
+- 无尽染病 Lv1–5 完整持续总伤 **24 / 40 / 60 / 80 / 108**，持续 **4 / 4 / 5 / 5 / 6 秒**，CD **6 / 5 / 5 / 4 / 3 秒**，Lv3 起智能传播。疾病每跳保留小数以免持续伤害护符的 +10% 被取整抹掉；其余四类样板沿用现有逐级数据。疾病精度修正作用于通用运行逻辑，不限无尽。
+- 完整编译成功、Console 无 error；静态核算与纯内存测试验证了左右 17 次 / 6 次、奖励抽取同次去重、同款替换和疾病单跳 3 → 3.3。**未实跑整局，≤20 秒 / 构筑感受 / 手动操作负担待用户验收。** Boss 固定 20 点与 25% 目标差异未在本批修改。
 
 ---
 
 ## 0. 一句话现状
 
-玩家成长是「固定卡的线性成长」，所以难度曲线全部做在敌人身上：**圈 1 血量 1.0**、之后按台阶（1.15/1.15/1.30/1.30/1.50）；**每波压到 6~9 人、约 10~20 秒**；回血只有 **BOSS 包子 25%**（波次回血关闭）。机器人已会晚格挡、挡飞行物、放大招/主动技能，但**不会招架**。
+玩家成长是「固定卡的线性成长」，所以难度曲线全部做在敌人身上：**圈 1 血量 1.0**、之后按台阶（1.15/1.15/1.30/1.30/1.50）；**每波压到 6~9 人、约 10~20 秒**。用户确认的回血来源包括 **Boss 给的 25% 最大生命回复道具**和**无尽箱子的 10% 最大生命回复**；波次自动回血关闭。Boss 25% 与当前固定回血实现尚不一致，见 §2.3。机器人已会晚格挡、挡飞行物、放大招/主动技能，但**不会招架**。
 
 ---
 
@@ -26,7 +42,7 @@ aiEditMode: inherit
 2. **圈 1 血量必须 1.0**，不允许对圈 1 打折。
 3. **每波通关 ≤20 秒**（先按 30 秒做过一版，后收紧到 20 秒）；允许给节点加更多波次来补经验节奏。
 4. **波次阵列空排不允许超过 2**（当前做到 ≤1）。
-5. **回血只有 BOSS 包子 25%**；波次回血 25% 被否（“太多了”）。
+5. **Boss 给出回复玩家 25% 最大生命的道具；无尽箱子也能回复 10% 最大生命**。波次自动回血 25% 被否（“太多了”）；Boss 道具持有 / 使用时机及箱子回复概率不在此擅定。
 6. 数值提升要有感知：敌人血量要卡在**刀数阈值**上（连招累计 0.2/0.5/1.0/1.2/1.5 倍攻击力）。
 
 参考：
@@ -50,7 +66,7 @@ aiEditMode: inherit
 | `startAttackSpeedScale` | 0.8 | 同上，攻速 |
 | `expGrowthPerCircle` | 1.5 | 每圈经验 ×1.5 |
 | `endlessExpCurve` | `Assets/ScriptableObjects/ExpCurve/ExpCurve_Endless.asset` | 60 级 / 每级 ×1.04 / 总需求 142,797 |
-| `waveClearHealPercent` | **0** | 波次回血关闭（只剩包子） |
+| `waveClearHealPercent` | **0** | 波次自动回血关闭；不代表其他回血来源关闭 |
 | `cratesPerWave` / `cratePrefab` | 0 / `Prop_Crate_Breakable` | 每波额外刷箱已关；场景/路线本身会按节点生成箱子 |
 | `debugForceEliteDropsFirstCircle` | false | 测试开关已关 |
 
@@ -77,7 +93,7 @@ aiEditMode: inherit
 | 109 冲锋破防加成 | 100 → **60** | `Assets/Resources/EnemyPrefabs/Enemy_109.prefab` |
 | 精英骑兵 2109 血量 | 400 → **260** | `Enemy_2109.prefab` |
 | 精英旗手 2013 血量 | 100 → **260** | `Enemy_2013.prefab` |
-| BOSS 包子回血 | **25% 最大生命**（`bossHealPercent`） | `EnemyManager`（场景组件） |
+| BOSS 回血道具 | **目标：回复玩家 25% 最大生命**；当前 `bossHealAmount = 20`、包子飞到玩家后固定回血，和目标不一致 | `EnemyManager`（场景组件 / 脚本） |
 
 - 精英变体：2011（持剑）/ 2013（旗手）/ 2109（骑兵），均已注册进 `EnemyPool`，`EndlessEnemyThreat` 有对应条目（minCircle=999，只由手写波次投放）。
 - 精英标识：`EnemyHealthBar` 的 `eliteTag*`（血条上方金色「精英」），判定 = `dropsEquipment && !isBoss`。
@@ -107,7 +123,7 @@ aiEditMode: inherit
 | 选卡事件 | `Assets/Scripts/Core/UpgradeChoiceManager.cs` | `OnEquipmentAction(equip/replace/skip)`；满槽 API（`AwaitingReplacementPick` 等） |
 | 破防缩放 | `Assets/Scripts/Player/Combat/PlayerGuard.cs` | 冲锋破防加成按 `BaseThreshold / Threshold` 缩放；新增 `BaseThreshold` |
 | 无尽箱子奖励 | `Assets/Scripts/Prop/BreakableProp.cs` | `endlessHealOrCharge`：50% 回 10% 血 / 50% 回 50% 大招；`SetInstanceId`；`EndlessMode` |
-| BOSS 包子 | `Assets/Scripts/Enemy/EnemyManager.cs` | `bossHealPercent = 0.25`，<=0 退回定值 |
+| BOSS 包子 | `Assets/Scripts/Enemy/EnemyManager.cs` | 当前使用 `bossHealAmount` 定值回血；**25% 最大生命道具为用户确认口径，尚不能按当前代码宣称已落地** |
 | 飞行物进度 | `Assets/Scripts/Enemy/EnemyProjectile.cs` | `FlightProgress` / `HasArrived` |
 | 机器人 | `Assets/Scripts/Utils/BattleAutoPlayer.cs` | 满槽换装、`buildStyle`（Balanced/Attack/Health）、放大招/主动技能、晚格挡（`TimeToStrike<=0.25`）、挡飞行物（`FlightProgress>=0.7`）、无敌不防御、破防条 >0.85 松手 |
 
@@ -176,7 +192,7 @@ aiEditMode: inherit
 
 1. 用当前 6/9 人配置**完整跑 1~3 圈**，把每波 `wave_end.duration` 全部导出，确认 ≤20 s；只对超标的波再减 1 人。
 2. 修 N2 第4波（盾卫/精英旗手）与 E0 第4波尖峰（见 §6.1/6.2）。
-3. 决定「回血」形态：当前只有 BOSS 包子 25%；若第 2 圈仍被磨死，再讨论“节点结束回血”而不是波次回血。
+3. 先区分回血口径与实际实现：Boss 目标是给 25% 最大生命回复道具，无尽箱子也可回 10%，波次自动回血关闭。确认当前 Boss 固定 20 与目标的差异后再评价续航；不要把增加节点回血当成已批准方案。
 4. 装备 tier 阶段（把传说移出第 1 圈）+ 精英补 2 只 2011 到 6 箱/圈。
 5. 机器人若要更接近真人：加招架（`TryDeflectByParry` / `TimeToStrike` 已在代码里）。
 

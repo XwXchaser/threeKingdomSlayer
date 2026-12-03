@@ -15,7 +15,7 @@ aiEditMode: inherit
 
 **饰品槽样本**：`_art_process/Authoring/combat_hud_p0/b05_accessory_slot/b05_accessory_slots_v1.raw.png` 的左侧槽体方向已验收；仅用于本对话 HUD 槽型与布局讨论。饰品图标 B1 内容返图不认可，饰品图标工作由另一对话负责，本文件不再把它们列为本 HUD 对话的图像参考或制作待办。
 
-- 图标准备状态：B01 技能图形与 B05 槽型是已验收的 HUD 设计方向；B02 防御／暂停文档版返图待审。新饰品内容图返图 B1 未获认可，后续饰品图标由另一对话处理，本 HUD 对话不再制作饰品图标词或图片。
+- 图标准备状态：B01 技能图形与 B05 槽型是已验收的 HUD 设计方向；B02 防御／暂停文档版的暂停（上排左）和防御（下排左）已由用户各选左侧款式，整张审阅板不裁切或直接导入。旧饰品内容图 B1 首批返图未获认可；后续饰品内容由另一对话负责。
 
 ### 用户选定的头像与经验球组件款式方向（2026-11-29）
 
@@ -25,8 +25,12 @@ aiEditMode: inherit
 
 - `C:\Users\steam\Downloads\微信图片_20260928101134_11_223.png`（2026-09 旧战斗界面概念图）不再是当前战斗 HUD 的主参考；保留其历史来源即可，不要为新 HUD 生图时自动上传。
 - 旧版“HUD 只有近黑平面 + 米白细描边”“零材质、零笔刷、零渐变”是 2026-11-02 当时的旧判断，不能覆盖用户后来认可并指定的当前 HUD 概念图。
-- 纯色色板只能表颜色，不能锁定真实材质／笔触；不得单独充当画风参考。旧像素 Sprite、G5 暗源按钮和画风未统一的 `remaining_ui_selection_board_v1` 也不作权威输入。
+- 纯色色板只能表颜色，不能锁定真实材质／笔触；不得单独充当画风参考。旧像素 Sprite、G5 暗源按钮和画风未统一的 `remaining_ui_selection_board_v1` 整板仍不作 HUD 权威输入；其中经用户明确选定的下排第三个火焰仅作为暗源图标单项例外。
 - 不要仅凭文档里旧的“UI 画风锚”字样选图；执行前核对当前图路径、哈希及本 memory 的日期状态。
+
+### 用户选定的暗源图标
+
+`_art_process/Authoring/combat_hud_p0/remaining_ui_selection_board_v1/remaining_ui_selection_board_v1.raw.png` **下排从左数第三个红橙色火焰**，已由用户指定为暗源图标。旧请求曾把该位置称作灼烧候选；现以暗源用途为准，不代表整板或其他候选通过。当前未裁切、未导入、未接线。
 
 ## 可继续继承的一般原则
 
@@ -35,7 +39,7 @@ aiEditMode: inherit
 
 ## 当前交接
 
-- B01/B05 已验收方向、B02 待审状态与 HUD-only 工作范围：`design/art-style-guide.md` §2.3–§2.4、§7 及 `plan/combat-hud-remaining-ui-selection-atlas-handoff-20261127.md` §10。饰品 B1 返图否决与分工：`plan/general-accessory-icon-object-concepts-handoff-20261126.md` §5。
+- B01／B05、暂停／防御及头像／经验球选中款式，见 `design/art-style-guide.md` §2.3–§2.5 和 `plan/combat-hud-remaining-ui-selection-atlas-handoff-20261127.md` §3.2。**暗源图标已选旧四类组图下排左数第三个火焰**；用户指定的是这一项，不是整板，其他旧候选不因此通过。
 - P0 玩法／素材边界：`plan/combat-hud-full-plan-and-p0-art-handoff-20261126.md`。
 
 ## 历史记录：2026-11-02 的天赋页／旧 HUD 口径（不再适用于当前 HUD）

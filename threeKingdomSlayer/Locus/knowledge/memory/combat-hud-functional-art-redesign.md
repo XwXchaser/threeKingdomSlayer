@@ -13,18 +13,20 @@ aiEditMode: inherit
 ## 用户已明确决定
 
 1. V1 边框不采纳。
-2. 此前独立生成的 HUD 素材与候选组图全部抛弃、不复用；包括 G1 武装圆环、G2–G4 六框体、G5 暗源圆珠与四家族 `remaining_ui_selection_board_v1`。文件和实际请求记录保留作审计，不删除、不覆盖、不作生产素材、材质样本或造型母本。
+2. 用户此前决定弃用独立 HUD 素材与候选组图，包括 G1 武装圆环、G2–G4 六框体、G5 暗源圆珠与四家族 `remaining_ui_selection_board_v1`。**最新例外**：用户从四家族组图中选择下排从左数第三个红橙色火焰作为暗源图标；只确认该单个图形的用途，不恢复整板或其他候选。其余文件和请求保留审计，不作生产素材或造型母本。
 3. 不再先制作一个跨所有功能的通用空底／边框全集。按功能模块生成 UI；如主动技能槽，一个完整功能模块应一起构思槽底／承托、边框及整体按钮效果。
 4. 所有旧文档中“继续复用已通过 V1”、“以六框体作次级风格样本”以及“只补余下四家族”的说明已由这次决定覆盖。
 5. 设计分析与文档更新不是收费生图授权。每一批仍须另行提交实际参考图职责、完整中英文正／负面提示词、尺寸／质量／透明参数和验收要求，取得明确批准后再调用。
 6. **头像／大招组件方向已选择左侧款式**：使用 `C:/Users/Administrator/Pictures/gptGen/combat_hud_ultimate_portrait_button_v1.png` 的左侧候选作为头像／大招组件的造型方向。该选择只确认组件外观方向，不确认整张比较板为生产素材，不授权裁切、抠图或导入。
 7. **经验球组件方向已选择左侧款式**：使用 `C:/Users/Administrator/Pictures/gptGen/combat_hud_b04_experience_orb_liquid_v2.png` 的左侧候选作为经验球外形、承托和角标关系的造型方向。球内液体／液面效果暂不定，后续另行讨论；当前不把右侧候选、液体表现或整张比较板当作生产素材。
+8. **暂停与防御的组件款式已各选左侧**：`_art_process/Authoring/combat_hud_p0/b02_defense_pause_controls/b02_defense_pause_controls_v2_docspec.raw.png` 的上排左侧为暂停、下排左侧为防御。此为用户的款式选定；原图仍是 RGB 审阅板，不自动裁切、抠图或导入。
+9. **暗源图标已由用户选定**：`_art_process/Authoring/combat_hud_p0/remaining_ui_selection_board_v1/remaining_ui_selection_board_v1.raw.png` **下排从左数第三个红橙色火焰**。该格历史请求曾按灼烧候选命名；现以用户指定的暗源用途为准。仅确认此图标，未裁切／抠图、导入或接线；不影响其他旧候选的弃用状态。
 
 ## 进度条 UI：下一步讨论项
 
-玩家生命、Boss 生命／架势、普通敌人血条及其他动态进度条的外观暂不生成。历史记录中的整屏 HUD 效果稿和旧六框体长条都存在细节密度过高、精度与当前 HUD 不搭或几何不能直接沿用的问题；它们只作审计，不作新一轮风格母本。
+玩家生命、Boss 生命等条的外观按用户选择的**轻装饰条**研究并准备重新生成。最初六件图只生成空心外框，本次方案需展示包含外框、底槽与填充示意的完整功能模块；动态填充和文字后续仍可独立处理。暗源图标已选择四类组图下排第三个火焰，但暗源条的造型与动态表现仍另议。历史旧六框条不作新风格母本。
 
-后续讨论应先确定一套适合当前 HUD 的长条语言，再分别映射到玩家生命、Boss 信息和必要的世界空间血条：长条应细、清楚、保留像素阶梯和有限层次；外框、暗色底槽、动态填充、数字与状态／架势保持可替换，不把运行时数值或填充烘进固定图。生命值等进度条的具体端部造型、边缘材质、底槽层次、填充颜色和是否共用母版均待用户讨论，不自动生图。
+具体提示词、参考图职责、画布与输出数量仍需在调用前完整提交用户审批；不自动生成。玩家当前双半条向中间收缩与此前记录的用户目标单向填充存在差异，重新生成的视觉方案及后续实现不得将两者混为同一事实。
 
 ## 组图策略判断
 
@@ -52,13 +54,13 @@ aiEditMode: inherit
 
 - `Locus/knowledge/design/art-style-guide.md`：§2.3／§7 明确专属 HUD 权威图及其范围。
 - `Locus/knowledge/memory/ui-art-style-anchor.md`：旧“简洁白边”与旧战斗图锚降为历史；当前 UI 权威图优先。
-- `Locus/knowledge/plan/combat-hud-remaining-ui-selection-atlas-handoff-20261127.md`：当前战斗 HUD 功能路线，B01/B05方向已验收、B02文档版待审；§10只定义 HUD 对话的控件／槽体／布局范围，并将饰品内容 Icon B1否决与另一对话分工记清。
+- `Locus/knowledge/plan/combat-hud-remaining-ui-selection-atlas-handoff-20261127.md`：当前战斗 HUD 功能路线；B01／B05、暂停／防御、头像／经验球已选款式及暗源下排第三个火焰的单项选择见 §3.2。
 - `Locus/knowledge/plan/general-accessory-icon-object-concepts-handoff-20261126.md`：原 12 件身份／构图草案和 B1 返图、prompt、request 均保留为审计；饰品图标内容被用户否决并移交另一对话，不作本 HUD 的当前生成待办或参考。
 - `Locus/knowledge/plan/combat-hud-full-plan-and-p0-art-handoff-20261126.md`：历史交接入口指向当前分组。
 - `Locus/knowledge/plan/combat-hud-remaining-elements-generation-plan-20261127.md`、`Locus/knowledge/plan/combat-hud-six-frame-atlas-generation-handoff-20261127.md`、`Locus/knowledge/plan/combat-hud-equipment-selection-ui-handoff.md` 与 `Locus/knowledge/plan/combat-hud-responsive-layout-implementation-handoff-20261127.md`：补入当前弃用决策，隔离旧参考或规格。
 
 - 当前已有 B01 / B05 两张用户验收返图，分别确认技能图标方向和饰品槽方向。用户明确要求不抠图；目前没有对图像做裁切或制作生产素材。
-- 当前状态（2026-11-28）：B01技能图形与B05槽体设计方向已验收；B02文档规格版已生成待审。**头像／大招组件已选 `combat_hud_ultimate_portrait_button_v1.png` 左侧款式方向；经验球组件已选 `combat_hud_b04_experience_orb_liquid_v2.png` 左侧外形／承托／角标方向，但球内液体效果暂不定。** 两张均为 1024×1024 RGB 审阅板，原图不裁切、不抠图、不视为生产 Sprite。饰品内容图 B1 返图未获认可并移交另一对话，本 HUD 只继续 HUD 外壳、控件、布局、信息层级与 Icon 的屏幕空间关系。
+- 当前状态：B01 技能图形与 B05 饰品槽方向已验收；暂停／防御文档版各选择左侧款式。头像／大招组件和经验球组件各选对应图左侧款式，经验球液体效果暂不定。**暗源图标选择四类组图下排从左数第三个红橙色火焰**，仅该单项获选，未裁切或部署。前述 HUD 候选图与组板均未因选款自动成为生产 Sprite。
 - 本 HUD 对话的当前范围是战斗 HUD 控件、槽体、布局、信息层级和图标在槽位中的空间关系；头像／大招和经验球的左侧组件造型方向已记录，但经验球液面效果仍未定；不负责饰品物件内容图。
 
 本文是当前决策总结；不表示任何功能批次、画布、候选数或提示词已由用户冻结，不构成生图请求批准。
